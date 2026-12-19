@@ -920,11 +920,12 @@
 
     function makeUnit(base, side, index, total) {
         const isHero = side === 'hero';
-        // Formation: 3 units standing on the ground, staggered in depth.
+        // Formation: 3 units standing on the ground, staggered in depth (diagonal).
+        // Bottom/front character is placed furthest forward so they don't form one row.
         const groundY = 332; // foot line
-        const xPositionsHero = [160, 240, 320];
-        const xPositionsZombie = [640, 720, 800];
-        const depthY = [ -18, 10, 38]; // back, mid, front
+        const xPositionsHero = [150, 235, 335];
+        const xPositionsZombie = [625, 725, 810];
+        const depthY = [-28, 6, 52]; // back, mid, front (lower = further forward)
         const i = Math.max(0, Math.min(2, index));
         return {
             ...base,
@@ -935,6 +936,8 @@
             y: groundY + depthY[i],
             flash: 0,
             hitOffset: 0,
+            attackAnim: 0,   // 0..1
+            attackType: null,
             alive: true,
         };
     }
@@ -971,12 +974,14 @@
         for (let i = b.effects.length - 1; i >= 0; i--) {
             const e = b.effects[i];
             e.life -= dt;
-            e.y -= 22 * dt;
+            if (e.kind === 'text' || e.kind === 'hit') e.y -= 22 * dt;
             if (e.life <= 0) b.effects.splice(i, 1);
         }
         for (const u of [...b.heroes, ...b.zombies]) {
             u.flash = Math.max(0, u.flash - dt);
             u.hitOffset = Math.max(0, u.hitOffset - dt * 60);
+            u.attackAnim = Math.max(0, (u.attackAnim || 0) - dt * 2.6);
+            if (u.attackAnim === 0) u.attackType = null;
         }
         b.shake = Math.max(0, b.shake - dt * 8);
 
@@ -1015,15 +1020,39 @@
         defender.hp = Math.max(0, defender.hp - damage);
         defender.flash = 0.18;
         defender.hitOffset = 10;
+        attacker.attackAnim = 1;
+        attacker.attackType = attacker.id;
         b.shake = 0; // disabled (no jitter)
         sfxHit();
 
+        // unique per-character visual effect
+        const fromX = attacker.x + (attacker.side === 'hero' ? 28 : -28);
+        const fromY = attacker.y - 46;
+        const toX = defender.x + (defender.side === 'hero' ? 10 : -10);
+        const toY = defender.y - 46;
+        const effectBase = { life: 0.42, maxLife: 0.42, fromX, fromY, toX, toY, side: attacker.side };
+        const id = attacker.id;
+        if (id === 'mage') b.effects.push({ ...effectBase, kind: 'bolt', color: '#8fd8ff', glow: '#d7f4ff' });
+        else if (id === 'archer') b.effects.push({ ...effectBase, kind: 'arrow', color: '#e6d29a' });
+        else if (id === 'crossbow') b.effects.push({ ...effectBase, kind: 'boltCross', color: '#d8dde3' });
+        else if (id === 'spearman') b.effects.push({ ...effectBase, kind: 'thrust', color: '#d8dde3' });
+        else if (id === 'rider') b.effects.push({ ...effectBase, kind: 'spear', color: '#f0e2c0' });
+        else if (id === 'knight') b.effects.push({ ...effectBase, kind: 'slash', color: '#ffe8a8' });
+        else if (id === 'peasant') b.effects.push({ ...effectBase, kind: 'poke', color: '#d8d0b0' });
+        else if (id === 'zombie') b.effects.push({ ...effectBase, kind: 'claw', color: '#9be28a' });
+        else b.effects.push({ ...effectBase, kind: 'slash', color: '#ffe8a8' });
+
+        // impact puff
+        b.effects.push({ kind:'hit', x: toX, y: toY, life: 0.22, maxLife: 0.22, color: '#ffd8a0' });
+
         if (state.settings.showDamage) {
             b.effects.push({
+                kind: 'text',
                 x: defender.x + (defender.side === 'zombie' ? -10 : 10),
                 y: defender.y - 72,
                 text: `-${damage}`,
                 life: 0.9,
+                maxLife: 0.9,
                 color: '#ffb0a0'
             });
         }
@@ -1108,71 +1137,131 @@
         const w = battleCanvas.width, h = battleCanvas.height;
         bctx.imageSmoothingEnabled = false;
         bctx.clearRect(0, 0, w, h);
+        const groundTop = 300;
 
-        // --- Sky (medieval dusk) ---
+        // --- Sky (medieval dusk, layered) ---
         const sky = bctx.createLinearGradient(0, 0, 0, h);
-        sky.addColorStop(0, '#2f4460');
-        sky.addColorStop(0.25, '#6a7f96');
-        sky.addColorStop(0.45, '#c89a6a');
-        sky.addColorStop(0.58, '#9a6a4a');
-        sky.addColorStop(1, '#4a3526');
+        sky.addColorStop(0, '#1f2f4a');
+        sky.addColorStop(0.18, '#4f6784');
+        sky.addColorStop(0.35, '#8a7a78');
+        sky.addColorStop(0.48, '#d29a62');
+        sky.addColorStop(0.58, '#a0603a');
+        sky.addColorStop(0.72, '#5a3a28');
+        sky.addColorStop(1, '#2f2118');
         bctx.fillStyle = sky; bctx.fillRect(0, 0, w, h);
 
-        // subtle clouds
-        bctx.fillStyle = 'rgba(230,210,190,0.10)';
-        for (let i=0;i<6;i++) { const cx=60+i*170; const cy=40+(i%3)*18; bctx.fillRect(cx,cy,90,10); bctx.fillRect(cx+10,cy-6,60,6); bctx.fillRect(cx+20,cy+10,50,5); }
+        // stars
+        bctx.fillStyle = '#f6e7b0';
+        const stars = [[40,28],[90,56],[160,22],[240,44],[330,18],[420,52],[520,26],[610,46],[700,20],[790,50],[860,28],[930,58],[120,70],[460,70],[760,72]];
+        for (const [sx,sy] of stars) { bctx.fillRect(sx, sy, 2, 2); if ((sx+sy)%3===0) bctx.fillRect(sx-1, sy, 1, 1); }
+        // moon
+        bctx.fillStyle = '#f2e6b8'; bctx.fillRect(842, 30, 18, 18);
+        bctx.fillStyle = '#d8c98f'; bctx.fillRect(844, 32, 14, 14);
+        bctx.fillStyle = '#c7b87d'; bctx.fillRect(852, 34, 4, 4); bctx.fillRect(846, 40, 3, 3);
+        bctx.fillStyle = '#6a7f96'; bctx.fillRect(850, 28, 10, 18); // crescent shadow
 
-        // distant mountains
-        bctx.fillStyle = '#4a4f58';
-        drawHill(-20, 170, 260, 110); drawHill(180, 160, 300, 130); drawHill(420, 175, 260, 105); drawHill(620, 155, 320, 140); drawHill(860, 175, 220, 100);
-        bctx.fillStyle = '#5a5a5a';
-        drawHill(60, 200, 200, 80); drawHill(260, 195, 240, 95); drawHill(520, 200, 220, 85); drawHill(740, 190, 260, 100);
+        // clouds (layered pixel puffs)
+        function cloud(cx, cy, tint) {
+            bctx.fillStyle = tint;
+            bctx.fillRect(cx,cy,70,8); bctx.fillRect(cx+8,cy-6,44,6); bctx.fillRect(cx+18,cy+8,34,5);
+            bctx.fillRect(cx-10,cy+2,16,6); bctx.fillRect(cx+64,cy+2,14,6);
+        }
+        cloud(70, 52, 'rgba(235,220,205,0.10)');
+        cloud(260, 72, 'rgba(235,210,190,0.08)');
+        cloud(520, 48, 'rgba(240,220,200,0.10)');
+        cloud(740, 78, 'rgba(230,200,180,0.07)');
+
+        // distant mountains (3 layers)
+        bctx.fillStyle = '#3f4654';
+        drawHill(-40, 160, 260, 130); drawHill(160, 150, 320, 150); drawHill(420, 165, 280, 120); drawHill(640, 145, 340, 160); drawHill(880, 165, 220, 120);
+        // mountain ridges
+        bctx.fillStyle = '#5a6272';
+        bctx.fillRect(260,150,2,18); bctx.fillRect(300,142,2,26); bctx.fillRect(760,140,2,28); bctx.fillRect(800,152,2,18);
+        bctx.fillStyle = '#505764';
+        drawHill(20, 190, 220, 95); drawHill(220, 185, 260, 110); drawHill(470, 195, 240, 95); drawHill(700, 182, 280, 115);
+        bctx.fillStyle = '#5e5a58';
+        drawHill(-10, 225, 200, 70); drawHill(170, 220, 240, 85); drawHill(390, 228, 220, 75); drawHill(590, 218, 260, 90); drawHill(820, 228, 220, 75);
+
+        // far village silhouettes
+        bctx.fillStyle = '#3a332f';
+        bctx.fillRect(300, 248, 10, 30); bctx.fillRect(314, 252, 8, 26); bctx.fillRect(326, 246, 12, 32);
+        bctx.fillRect(500, 252, 8, 26); bctx.fillRect(512, 246, 14, 32); bctx.fillRect(530, 254, 8, 24);
+        bctx.fillStyle = '#2f2926';
+        bctx.beginPath(); bctx.moveTo(296,248); bctx.lineTo(318,232); bctx.lineTo(342,248); bctx.closePath(); bctx.fill();
+        bctx.beginPath(); bctx.moveTo(496,246); bctx.lineTo(520,228); bctx.lineTo(544,246); bctx.closePath(); bctx.fill();
 
         // --- Left castle (ally side) ---
-        drawCastle(20, 118);
+        drawCastle(18, 112);
         // --- Right ruined tower (enemy side) ---
-        drawRuinedTower(820, 132);
+        drawRuinedTower(818, 128);
 
-        // mid-ground trees
-        drawTree(150, 250, 1.0); drawTree(410, 262, 0.9); drawTree(560, 258, 0.85); drawTree(900, 252, 1.0);
+        // mid-ground trees / props
+        drawTree(168, 246, 1.0); drawTree(392, 260, 0.9); drawTree(575, 256, 0.85); drawTree(705, 266, 0.7); drawTree(910, 248, 1.0);
+
+        // wooden fence near castle
+        bctx.fillStyle = '#6a4a2e';
+        for (let i=0;i<6;i++){ const fx=190+i*22; bctx.fillRect(fx, 266, 4, 34); bctx.fillRect(fx-1,262,6,4); }
+        bctx.fillStyle = '#5a3f26'; bctx.fillRect(188,274,124,4); bctx.fillRect(188,286,124,4);
+        // broken fence near ruins
+        bctx.fillStyle = '#5a4634';
+        for (let i=0;i<4;i++){ const fx=700+i*20; bctx.fillRect(fx, 272 + (i===2?8:0), 4, 26 - (i===2?8:0)); }
+        bctx.fillRect(698,280,72,3);
+
+        // camp remnants (ally side)
+        bctx.fillStyle = '#7a5a3a'; bctx.fillRect(120, 286, 18, 2); bctx.fillRect(126, 276, 2, 14);
+        bctx.fillStyle = '#8a3a2e'; bctx.fillRect(128, 274, 10, 7); bctx.fillRect(128, 280, 6, 2);
 
         // battlefield ground
-        const groundTop = 300;
         const dirt = bctx.createLinearGradient(0, groundTop, 0, h);
-        dirt.addColorStop(0, '#6a5a3a');
-        dirt.addColorStop(0.2, '#5a4a30');
-        dirt.addColorStop(1, '#3f3222');
+        dirt.addColorStop(0, '#7a6642');
+        dirt.addColorStop(0.15, '#645335');
+        dirt.addColorStop(0.45, '#55462d');
+        dirt.addColorStop(1, '#352a1c');
         bctx.fillStyle = dirt; bctx.fillRect(0, groundTop, w, h - groundTop);
 
-        // ground edge / path
-        bctx.fillStyle = '#7a6842'; bctx.fillRect(0, groundTop, w, 6);
-        bctx.fillStyle = '#8a7650'; bctx.fillRect(0, groundTop, w, 2);
+        // worn path across battlefield
+        bctx.fillStyle = 'rgba(120,100,66,0.55)';
+        bctx.fillRect(0, groundTop+18, w, 54);
+        bctx.fillStyle = 'rgba(145,122,82,0.35)';
+        bctx.fillRect(0, groundTop+26, w, 20);
+        for (let x=0;x<w;x+=40){ bctx.fillStyle='rgba(90,72,45,0.25)'; bctx.fillRect(x+10, groundTop+44, 18, 4); }
 
-        // dirt texture
-        bctx.fillStyle = '#4a3d28';
+        // ground edge / grass line
+        bctx.fillStyle = '#6f8a46'; bctx.fillRect(0, groundTop-2, w, 4);
+        bctx.fillStyle = '#8a7650'; bctx.fillRect(0, groundTop+2, w, 2);
+
+        // dirt texture / pebbles
         for (let x = 0; x < w; x += 16) {
-            bctx.fillRect(x + ((Math.floor(x/16)%2)*5), groundTop + 18, 8, 2);
-            bctx.fillRect(x + 8, groundTop + 38, 6, 2);
-            bctx.fillRect(x + 2, groundTop + 64, 10, 2);
-            bctx.fillRect(x + 10, groundTop + 90, 7, 2);
+            bctx.fillStyle = '#4a3d28';
+            bctx.fillRect(x + ((Math.floor(x/16)%2)*5), groundTop + 22, 8, 2);
+            bctx.fillRect(x + 8, groundTop + 42, 6, 2);
+            bctx.fillRect(x + 2, groundTop + 68, 10, 2);
+            bctx.fillRect(x + 10, groundTop + 96, 7, 2);
+            if (x % 48 === 0) { bctx.fillStyle='#3d3322'; bctx.fillRect(x+4, groundTop+56, 3, 2); }
         }
         // small stones
-        bctx.fillStyle = '#7a7468';
-        const stones = [[120,340,6,4],[200,372,5,3],[350,355,7,4],[480,380,6,3],[610,348,8,4],[700,375,5,3],[760,342,6,4],[860,368,7,3]];
-        for (const [sx,sy,sw,sh] of stones) { bctx.fillRect(sx,sy,sw,sh); bctx.fillStyle='#5e5a52'; bctx.fillRect(sx,sy+sh-1,sw,1); bctx.fillStyle='#7a7468'; }
+        const stones = [[90,336,6,4],[140,370,5,3],[210,350,7,4],[280,384,6,3],[360,346,8,4],[430,376,5,3],[520,340,7,4],[600,372,6,3],[660,352,8,4],[740,386,5,3],[800,344,6,4],[880,374,7,3]];
+        for (const [sx,sy,sw,sh] of stones) { bctx.fillStyle='#8a8478'; bctx.fillRect(sx,sy,sw,sh); bctx.fillStyle='#6a655a'; bctx.fillRect(sx,sy+sh-1,sw,1); bctx.fillStyle='#9a9488'; bctx.fillRect(sx,sy,2,1); }
 
         // grass tufts on edge
-        bctx.fillStyle = '#5f7a3e';
-        for (let x = 6; x < w; x += 22) {
+        for (let x = 6; x < w; x += 18) {
             const gx = x, gy = groundTop - 2;
-            bctx.fillRect(gx, gy-4, 2, 6); bctx.fillRect(gx+3, gy-6, 2, 8); bctx.fillRect(gx+6, gy-3, 2, 5);
+            bctx.fillStyle = (x%36===0) ? '#6f8d46' : '#56733a';
+            bctx.fillRect(gx, gy-4, 2, 6); bctx.fillRect(gx+3, gy-7, 2, 9); bctx.fillRect(gx+6, gy-3, 2, 5);
+            if (x % 54 === 0) { bctx.fillStyle='#7ea35a'; bctx.fillRect(gx+1, gy-8, 2, 4); }
         }
-        bctx.fillStyle = '#6f8a4a';
-        for (let x = 14; x < w; x += 34) { bctx.fillRect(x, groundTop-6, 2, 6); bctx.fillRect(x+2, groundTop-4, 2, 4); }
 
-        // battlefield divider line (subtle)
-        bctx.strokeStyle = 'rgba(0,0,0,0.15)'; bctx.lineWidth = 2;
-        bctx.beginPath(); bctx.moveTo(w/2, groundTop+8); bctx.lineTo(w/2, h-10); bctx.stroke();
+        // foreground weeds
+        bctx.fillStyle = '#4f6a34';
+        for (const wx of [30, 110, 260, 450, 640, 760, 900]) { bctx.fillRect(wx, groundTop+92, 2, 10); bctx.fillRect(wx+3, groundTop+88, 2, 14); bctx.fillRect(wx+6, groundTop+94, 2, 8); }
+
+        // battlefield marks (subtle scratches)
+        bctx.strokeStyle = 'rgba(40,30,20,0.18)'; bctx.lineWidth = 2;
+        bctx.beginPath(); bctx.moveTo(430, groundTop+36); bctx.lineTo(470, groundTop+58); bctx.stroke();
+        bctx.beginPath(); bctx.moveTo(520, groundTop+74); bctx.lineTo(560, groundTop+56); bctx.stroke();
+
+        // grave markers on zombie side
+        drawGrave(760, 278); drawGrave(792, 286); drawCross(730, 282);
 
         const b = state.battle;
         const heroes = b ? b.heroes : defaultDisplayHeroes();
@@ -1187,14 +1276,7 @@
         for (const u of all) drawBattleCharacter(u.x, u.y, u.id, u.side === 'zombie', u);
 
         if (b) {
-            for (const e of b.effects) {
-                bctx.globalAlpha = Math.max(0, Math.min(1, e.life / 0.9));
-                bctx.fillStyle = e.color;
-                bctx.font = 'bold 20px "Courier New", monospace';
-                bctx.textAlign = 'center';
-                bctx.fillText(e.text, e.x, e.y);
-                bctx.globalAlpha = 1;
-            }
+            for (const e of b.effects) drawEffect(e);
         }
         bctx.restore();
 
@@ -1232,98 +1314,314 @@
     }
 
     function drawCastle(x, y) {
+        // shadow base
+        bctx.fillStyle = 'rgba(0,0,0,0.18)'; bctx.fillRect(x-6, y+136, 176, 10);
         // stone walls
-        bctx.fillStyle = '#6a6762'; bctx.fillRect(x, y+30, 150, 110);
+        bctx.fillStyle = '#5f5d59'; bctx.fillRect(x, y+30, 150, 110);
         bctx.fillStyle = '#7a7772'; bctx.fillRect(x+4, y+34, 142, 102);
+        bctx.fillStyle = '#8a8782'; bctx.fillRect(x+8, y+38, 60, 92);
+        // stone brick texture
+        bctx.fillStyle = 'rgba(0,0,0,0.13)';
+        for (let ry=0; ry<7; ry++) for (let cx2=0; cx2<9; cx2++) {
+            const ox2 = (ry%2)*10; bctx.fillRect(x + 6 + cx2*16 + ox2, y+38 + ry*14, 14, 1);
+            bctx.fillRect(x + 6 + cx2*16 + ox2, y+38 + ry*14, 1, 12);
+        }
+        bctx.fillStyle = 'rgba(255,255,255,0.05)';
+        for (let ry=0; ry<5; ry++) for (let cx2=0; cx2<6; cx2++) { bctx.fillRect(x + 14 + cx2*22, y+44 + ry*18, 6, 2); }
+
         // battlements
-        bctx.fillStyle = '#6a6762';
+        bctx.fillStyle = '#666360';
         for (let i=0;i<7;i++) bctx.fillRect(x + 4 + i*20, y+18, 14, 16);
+        bctx.fillStyle = '#7e7b76';
+        for (let i=0;i<7;i++) bctx.fillRect(x + 5 + i*20, y+19, 12, 4);
+
         // left tower
-        bctx.fillStyle = '#5f5c58'; bctx.fillRect(x-10, y+10, 44, 130);
+        bctx.fillStyle = '#585552'; bctx.fillRect(x-10, y+10, 44, 130);
         bctx.fillStyle = '#74716c'; bctx.fillRect(x-6, y+14, 36, 122);
-        for (let i=0;i<3;i++) bctx.fillRect(x-8 + i*14, y, 10, 14);
+        bctx.fillStyle = '#84817c'; bctx.fillRect(x-2, y+20, 10, 110);
+        for (let i=0;i<3;i++) { bctx.fillStyle='#666360'; bctx.fillRect(x-8 + i*14, y, 10, 14); bctx.fillStyle='#7e7b76'; bctx.fillRect(x-7 + i*14, y+1, 8, 3); }
         // right tower
-        bctx.fillStyle = '#5f5c58'; bctx.fillRect(x+116, y+20, 40, 120);
+        bctx.fillStyle = '#585552'; bctx.fillRect(x+116, y+20, 40, 120);
         bctx.fillStyle = '#74716c'; bctx.fillRect(x+120, y+24, 32, 112);
-        for (let i=0;i<3;i++) bctx.fillRect(x+118 + i*12, y+10, 9, 14);
+        bctx.fillStyle = '#82807a'; bctx.fillRect(x+124, y+30, 8, 100);
+        for (let i=0;i<3;i++) { bctx.fillStyle='#666360'; bctx.fillRect(x+118 + i*12, y+10, 9, 14); bctx.fillStyle='#7e7b76'; bctx.fillRect(x+119 + i*12, y+11, 7, 3); }
+
         // gate
-        bctx.fillStyle = '#2f241a'; bctx.fillRect(x+60, y+90, 30, 50);
-        bctx.fillStyle = '#3a2d20'; bctx.fillRect(x+62, y+92, 26, 48);
-        bctx.fillStyle = '#7a5a32'; bctx.fillRect(x+74, y+92, 2, 48);
-        bctx.fillRect(x+62, y+112, 26, 2);
+        bctx.fillStyle = '#2a2018'; bctx.fillRect(x+58, y+86, 34, 54);
+        bctx.fillStyle = '#3a2d20'; bctx.fillRect(x+60, y+90, 30, 50);
+        bctx.fillStyle = '#241b14'; bctx.fillRect(x+62, y+92, 12, 48); bctx.fillRect(x+76, y+92, 12, 48);
+        bctx.fillStyle = '#7a5a32'; bctx.fillRect(x+74, y+92, 2, 48); bctx.fillRect(x+60, y+104, 30, 2); bctx.fillRect(x+60, y+120, 30, 2);
+        bctx.fillStyle = '#a8894a'; bctx.fillRect(x+70, y+114, 2, 2); bctx.fillRect(x+78, y+114, 2, 2); // hinges
         // gate arch
-        bctx.fillStyle = '#5a4a38'; bctx.fillRect(x+58, y+86, 34, 6);
+        bctx.fillStyle = '#5a4a38'; bctx.fillRect(x+56, y+84, 38, 8);
+        bctx.fillStyle = '#6a5842'; bctx.fillRect(x+58, y+86, 34, 2);
+
         // windows
-        bctx.fillStyle = '#2a2420';
-        bctx.fillRect(x+18, y+60, 6, 10); bctx.fillRect(x+38, y+75, 6, 10);
-        bctx.fillRect(x+100, y+72, 6, 10); bctx.fillRect(x+8, y+40, 5, 10); bctx.fillRect(x+130, y+52, 5, 10);
+        bctx.fillStyle = '#1f1a18';
+        bctx.fillRect(x+18, y+60, 6, 12); bctx.fillRect(x+38, y+75, 6, 12);
+        bctx.fillRect(x+100, y+72, 6, 12); bctx.fillRect(x+8, y+40, 5, 12); bctx.fillRect(x+130, y+52, 5, 12);
+        bctx.fillRect(x+132, y+84, 5, 10);
         // window glow
         bctx.fillStyle = '#f2c86a';
-        bctx.fillRect(x+19, y+62, 4, 6); bctx.fillRect(x+9, y+42, 3, 6);
+        bctx.fillRect(x+19, y+62, 4, 7); bctx.fillRect(x+9, y+42, 3, 7); bctx.fillRect(x+131, y+54, 3, 6);
+        bctx.fillStyle = 'rgba(242,200,106,0.18)'; bctx.fillRect(x+16, y+66, 10, 10); bctx.fillRect(x+6, y+46, 10, 10);
+
+        // wooden side door
+        bctx.fillStyle = '#3a2a1a'; bctx.fillRect(x+18, y+108, 14, 32);
+        bctx.fillStyle = '#5a4228'; bctx.fillRect(x+19, y+109, 12, 30);
+        bctx.fillStyle = '#8a6a3a'; bctx.fillRect(x+28, y+122, 2, 2);
+
         // roof on left tower
-        bctx.fillStyle = '#6a3a2a';
-        bctx.fillRect(x-12, y-2, 48, 4);
-        bctx.beginPath(); bctx.moveTo(x-14,y+2); bctx.lineTo(x+12,y-28); bctx.lineTo(x+38,y+2); bctx.closePath(); bctx.fill();
+        bctx.fillStyle = '#5a3024'; bctx.fillRect(x-12, y-2, 48, 4);
+        bctx.beginPath(); bctx.moveTo(x-14,y+2); bctx.lineTo(x+12,y-30); bctx.lineTo(x+38,y+2); bctx.closePath(); bctx.fill();
         bctx.fillStyle = '#7a4634'; bctx.beginPath(); bctx.moveTo(x-6,y+2); bctx.lineTo(x+12,y-22); bctx.lineTo(x+30,y+2); bctx.closePath(); bctx.fill();
+        bctx.fillStyle = '#8a5642'; bctx.fillRect(x+10, y-10, 4, 10);
+        // roof on right tower
+        bctx.fillStyle = '#5a3024'; bctx.beginPath(); bctx.moveTo(x+114,y+10); bctx.lineTo(x+136,y-14); bctx.lineTo(x+158,y+10); bctx.closePath(); bctx.fill();
+        bctx.fillStyle = '#7a4634'; bctx.beginPath(); bctx.moveTo(x+120,y+10); bctx.lineTo(x+136,y-8); bctx.lineTo(x+152,y+10); bctx.closePath(); bctx.fill();
+
         // flag
-        bctx.fillStyle = '#8a7a62'; bctx.fillRect(x+11, y-42, 2, 16);
-        bctx.fillStyle = '#c4442e'; bctx.fillRect(x+13, y-40, 12, 8);
-        bctx.fillRect(x+13, y-34, 8, 2);
-        // stone texture
-        bctx.fillStyle = 'rgba(0,0,0,0.12)';
-        for (let ry=0; ry<6; ry++) for (let cx2=0; cx2<8; cx2++) {
-            const ox2 = (ry%2)*10; bctx.fillRect(x + 6 + cx2*18 + ox2, y+40 + ry*16, 16, 1);
-        }
+        bctx.fillStyle = '#8a7a62'; bctx.fillRect(x+11, y-44, 2, 18);
+        bctx.fillStyle = '#c4442e'; bctx.fillRect(x+13, y-42, 14, 8);
+        bctx.fillRect(x+13, y-36, 9, 2);
+        bctx.fillStyle = '#e8d08a'; bctx.fillRect(x+16, y-40, 2, 4); bctx.fillRect(x+15, y-39, 4, 2); // emblem
+
+        // banner on wall
+        bctx.fillStyle = '#2f5ea8'; bctx.fillRect(x+96, y+52, 10, 20);
+        bctx.fillStyle = '#3f78cc'; bctx.fillRect(x+97, y+53, 8, 14);
+        bctx.fillStyle = '#e8d08a'; bctx.fillRect(x+100, y+57, 2, 6); bctx.fillRect(x+99, y+59, 4, 2);
+        bctx.fillStyle = '#7a6a52'; bctx.fillRect(x+95, y+50, 12, 2);
     }
 
     function drawRuinedTower(x, y) {
+        // shadow
+        bctx.fillStyle = 'rgba(0,0,0,0.2)'; bctx.fillRect(x-10, y+166, 96, 10);
         // main tower body
-        bctx.fillStyle = '#5a5552'; bctx.fillRect(x, y+20, 60, 150);
-        bctx.fillStyle = '#6a6562'; bctx.fillRect(x+4, y+24, 52, 142);
+        bctx.fillStyle = '#4f4b48'; bctx.fillRect(x, y+20, 64, 150);
+        bctx.fillStyle = '#6a6562'; bctx.fillRect(x+4, y+24, 56, 142);
+        bctx.fillStyle = '#7a7572'; bctx.fillRect(x+8, y+30, 18, 130);
+        // stone texture
+        bctx.fillStyle = 'rgba(0,0,0,0.14)';
+        for (let ry=0; ry<9; ry++) for (let cx2=0; cx2<4; cx2++) {
+            const ox2 = (ry%2)*8; bctx.fillRect(x + 6 + cx2*14 + ox2, y+28 + ry*14, 12, 1);
+            bctx.fillRect(x + 6 + cx2*14 + ox2, y+28 + ry*14, 1, 12);
+        }
         // broken top
         bctx.fillStyle = '#5a5552';
-        bctx.fillRect(x-2, y+20, 10, 10); bctx.fillRect(x+18, y+10, 10, 14); bctx.fillRect(x+44, y+14, 12, 10);
-        bctx.fillRect(x+54, y+24, 8, 8);
+        bctx.fillRect(x-2, y+20, 12, 10); bctx.fillRect(x+18, y+8, 12, 16); bctx.fillRect(x+42, y+14, 14, 10);
+        bctx.fillRect(x+56, y+24, 10, 10); bctx.fillRect(x+28, y+14, 6, 8);
+        bctx.fillStyle = '#6a6562';
+        bctx.fillRect(x+20, y+10, 8, 10); bctx.fillRect(x+44, y+16, 10, 6);
+
         // dark window holes
-        bctx.fillStyle = '#1f1a18';
-        bctx.fillRect(x+14, y+50, 8, 14); bctx.fillRect(x+36, y+80, 7, 12); bctx.fillRect(x+14, y+100, 8, 14);
-        // cracks
+        bctx.fillStyle = '#1a1614';
+        bctx.fillRect(x+14, y+50, 8, 16); bctx.fillRect(x+38, y+78, 8, 14); bctx.fillRect(x+14, y+104, 8, 16);
+        bctx.fillStyle = '#2a2422';
+        bctx.fillRect(x+15, y+52, 6, 12); bctx.fillRect(x+39, y+80, 6, 10);
+
+        // cracks / damage
         bctx.fillStyle = '#3a3532';
-        bctx.fillRect(x+28, y+40, 2, 30); bctx.fillRect(x+20, y+68, 8, 2); bctx.fillRect(x+40, y+110, 2, 26);
+        bctx.fillRect(x+28, y+36, 2, 34); bctx.fillRect(x+20, y+68, 10, 2); bctx.fillRect(x+40, y+108, 2, 30);
+        bctx.fillRect(x+12, y+132, 18, 2); bctx.fillRect(x+46, y+56, 2, 18);
+        // missing stones
+        bctx.fillStyle = '#3f3a36';
+        bctx.fillRect(x+8, y+72, 6, 4); bctx.fillRect(x+50, y+120, 8, 4); bctx.fillRect(x+6, y+146, 10, 4);
+
         // rubble base
         bctx.fillStyle = '#5a5552';
-        bctx.fillRect(x-14, y+150, 24, 20); bctx.fillRect(x+50, y+155, 28, 15); bctx.fillRect(x-6, y+162, 14, 8);
+        bctx.fillRect(x-16, y+150, 28, 20); bctx.fillRect(x+52, y+154, 30, 16); bctx.fillRect(x-8, y+162, 18, 8);
         bctx.fillStyle = '#6a6562';
-        bctx.fillRect(x-10, y+154, 14, 10); bctx.fillRect(x+56, y+158, 16, 8);
+        bctx.fillRect(x-12, y+154, 16, 10); bctx.fillRect(x+58, y+158, 18, 8); bctx.fillRect(x+24, y+166, 16, 6);
+        bctx.fillStyle = '#7a7572'; bctx.fillRect(x-8, y+156, 6, 4); bctx.fillRect(x+62, y+160, 6, 4);
+
         // dead vine
         bctx.fillStyle = '#3a3a28';
-        bctx.fillRect(x+52, y+60, 2, 50); bctx.fillRect(x+48, y+75, 4, 2); bctx.fillRect(x+54, y+92, 4, 2);
-        // eerie glow
-        bctx.fillStyle = 'rgba(140, 220, 120, 0.12)';
-        bctx.fillRect(x+12, y+98, 12, 18);
+        bctx.fillRect(x+54, y+58, 2, 56); bctx.fillRect(x+50, y+74, 4, 2); bctx.fillRect(x+56, y+92, 5, 2); bctx.fillRect(x+48, y+108, 4, 2);
+        bctx.fillStyle = '#4a4a34'; bctx.fillRect(x+49, y+73, 2, 2); bctx.fillRect(x+58, y+91, 2, 2);
+
+        // eerie glow from inside
+        bctx.fillStyle = 'rgba(120, 220, 110, 0.10)'; bctx.fillRect(x+10, y+100, 16, 22);
+        bctx.fillStyle = 'rgba(140, 240, 130, 0.18)'; bctx.fillRect(x+13, y+106, 10, 12);
+        bctx.fillStyle = '#7fdc72'; bctx.fillRect(x+16, y+110, 2, 2); bctx.fillRect(x+20, y+114, 2, 2);
+
+        // hanging rag/banner
+        bctx.fillStyle = '#5a4a3a'; bctx.fillRect(x+34, y+18, 1, 16);
+        bctx.fillStyle = '#6a5a52'; bctx.fillRect(x+35, y+20, 8, 10); bctx.fillRect(x+36, y+30, 6, 3);
     }
 
     function drawTree(x, y, scale) {
         const s = scale;
         // trunk
-        bctx.fillStyle = '#5a3f28';
+        bctx.fillStyle = '#4f3824';
         bctx.fillRect(x, y, Math.round(8*s), Math.round(36*s));
         bctx.fillStyle = '#7a5a3a';
         bctx.fillRect(x+1, y+2, Math.round(3*s), Math.round(30*s));
+        bctx.fillStyle = '#3f2d1d';
+        bctx.fillRect(x+Math.round(5*s), y+6, Math.round(2*s), Math.round(24*s));
+        // roots
+        bctx.fillStyle = '#4a3522';
+        bctx.fillRect(x-Math.round(3*s), y+Math.round(30*s), Math.round(4*s), Math.round(4*s));
+        bctx.fillRect(x+Math.round(7*s), y+Math.round(30*s), Math.round(4*s), Math.round(4*s));
         // canopy (pixel clusters)
-        bctx.fillStyle = '#3f5a2a';
-        bctx.fillRect(x - Math.round(14*s), y - Math.round(10*s), Math.round(36*s), Math.round(16*s));
-        bctx.fillRect(x - Math.round(8*s), y - Math.round(22*s), Math.round(24*s), Math.round(14*s));
-        bctx.fillRect(x - Math.round(2*s), y - Math.round(30*s), Math.round(12*s), Math.round(10*s));
+        bctx.fillStyle = '#2f4a22';
+        bctx.fillRect(x - Math.round(16*s), y - Math.round(8*s), Math.round(40*s), Math.round(16*s));
+        bctx.fillRect(x - Math.round(10*s), y - Math.round(22*s), Math.round(28*s), Math.round(16*s));
+        bctx.fillRect(x - Math.round(3*s), y - Math.round(32*s), Math.round(14*s), Math.round(12*s));
         bctx.fillStyle = '#587a38';
-        bctx.fillRect(x - Math.round(10*s), y - Math.round(8*s), Math.round(14*s), Math.round(10*s));
-        bctx.fillRect(x - Math.round(4*s), y - Math.round(20*s), Math.round(10*s), Math.round(10*s));
-        bctx.fillStyle = '#2f4520';
-        bctx.fillRect(x + Math.round(8*s), y - Math.round(4*s), Math.round(10*s), Math.round(10*s));
+        bctx.fillRect(x - Math.round(12*s), y - Math.round(6*s), Math.round(16*s), Math.round(10*s));
+        bctx.fillRect(x - Math.round(5*s), y - Math.round(20*s), Math.round(12*s), Math.round(10*s));
+        bctx.fillStyle = '#6f9550';
+        bctx.fillRect(x - Math.round(8*s), y - Math.round(16*s), Math.round(6*s), Math.round(4*s));
+        bctx.fillRect(x + Math.round(2*s), y - Math.round(10*s), Math.round(5*s), Math.round(3*s));
+        bctx.fillStyle = '#263c1c';
+        bctx.fillRect(x + Math.round(10*s), y - Math.round(2*s), Math.round(10*s), Math.round(10*s));
+        bctx.fillRect(x - Math.round(14*s), y + Math.round(2*s), Math.round(8*s), Math.round(6*s));
+    }
+
+    function drawGrave(x, y) {
+        bctx.fillStyle = '#6a6662'; bctx.fillRect(x, y, 10, 16);
+        bctx.fillStyle = '#7f7b76'; bctx.fillRect(x+1, y+1, 8, 13);
+        bctx.fillStyle = '#5a5652'; bctx.fillRect(x-1, y+14, 12, 4);
+        bctx.fillStyle = '#4a3f2e'; bctx.fillRect(x-4, y+16, 18, 4);
+    }
+    function drawCross(x, y) {
+        bctx.fillStyle = '#5a4632'; bctx.fillRect(x+4, y, 4, 22); bctx.fillRect(x-2, y+5, 16, 4);
+        bctx.fillStyle = '#6f5a42'; bctx.fillRect(x+5, y+1, 2, 20); bctx.fillRect(x-1, y+6, 14, 2);
+        bctx.fillStyle = '#4a3f2e'; bctx.fillRect(x-4, y+20, 20, 4);
     }
     function drawShadow(cx, cy, rx, ry) {
         bctx.fillStyle = 'rgba(0,0,0,0.28)';
         bctx.beginPath(); bctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); bctx.fill();
+    }
+
+    function drawEffect(e) {
+        const t = Math.max(0, Math.min(1, e.life / (e.maxLife || 0.3)));
+        bctx.save();
+        bctx.globalAlpha = Math.max(0, Math.min(1, t));
+
+        if (e.kind === 'text') {
+            bctx.fillStyle = e.color || '#ffb0a0';
+            bctx.font = 'bold 20px "Courier New", monospace';
+            bctx.textAlign = 'center';
+            bctx.fillText(e.text, e.x, e.y);
+        } else if (e.kind === 'hit') {
+            bctx.fillStyle = e.color || '#ffd8a0';
+            bctx.fillRect(e.x - 6, e.y - 2, 12, 4);
+            bctx.fillRect(e.x - 2, e.y - 6, 4, 12);
+            bctx.fillStyle = '#fff2c8';
+            bctx.fillRect(e.x - 2, e.y - 2, 4, 4);
+        } else if (e.kind === 'bolt') {
+            // mage: magic orb + trail
+            const p = 1 - t;
+            const x = e.fromX + (e.toX - e.fromX) * p;
+            const y = e.fromY + (e.toY - e.fromY) * p - Math.sin(p * Math.PI) * 18;
+            bctx.strokeStyle = 'rgba(120,210,255,0.5)';
+            bctx.lineWidth = 3;
+            bctx.beginPath(); bctx.moveTo(e.fromX, e.fromY); bctx.lineTo(x, y); bctx.stroke();
+            bctx.fillStyle = e.glow || '#d7f4ff';
+            bctx.fillRect(x - 6, y - 6, 12, 12);
+            bctx.fillStyle = e.color || '#8fd8ff';
+            bctx.fillRect(x - 4, y - 4, 8, 8);
+            bctx.fillStyle = '#ffffff';
+            bctx.fillRect(x - 2, y - 2, 4, 4);
+        } else if (e.kind === 'arrow') {
+            // archer: arrow projectile
+            const p = 1 - t;
+            const x = e.fromX + (e.toX - e.fromX) * p;
+            const y = e.fromY + (e.toY - e.fromY) * p - Math.sin(p * Math.PI) * 10;
+            const ang = Math.atan2((e.toY - e.fromY), (e.toX - e.fromX));
+            bctx.save();
+            bctx.translate(x, y);
+            bctx.rotate(ang);
+            bctx.fillStyle = '#c8b07a';
+            bctx.fillRect(-10, -1, 20, 2);
+            bctx.fillStyle = '#e8edf2';
+            bctx.fillRect(8, -2, 4, 4);
+            bctx.fillStyle = '#f2f6fa';
+            bctx.fillRect(10, -1, 2, 2);
+            bctx.fillStyle = '#d8dde3';
+            bctx.fillRect(-12, -2, 3, 1); bctx.fillRect(-12, 1, 3, 1);
+            bctx.restore();
+        } else if (e.kind === 'boltCross') {
+            // crossbow: fast bolt
+            const p = 1 - t;
+            const x = e.fromX + (e.toX - e.fromX) * p;
+            const y = e.fromY + (e.toY - e.fromY) * p;
+            const ang = Math.atan2((e.toY - e.fromY), (e.toX - e.fromX));
+            bctx.save();
+            bctx.translate(x, y);
+            bctx.rotate(ang);
+            bctx.fillStyle = '#9aa3ad';
+            bctx.fillRect(-12, -1, 24, 3);
+            bctx.fillStyle = '#eef3f8';
+            bctx.fillRect(10, -2, 5, 5);
+            bctx.fillStyle = '#7a5a3a';
+            bctx.fillRect(-14, -2, 4, 4);
+            bctx.restore();
+        } else if (e.kind === 'thrust') {
+            // spearman: quick thrust line + tip
+            const p = 1 - t;
+            const tipX = e.fromX + (e.toX - e.fromX) * (0.3 + 0.7 * p);
+            const tipY = e.fromY + (e.toY - e.fromY) * (0.3 + 0.7 * p);
+            bctx.strokeStyle = 'rgba(220,230,240,0.75)';
+            bctx.lineWidth = 3;
+            bctx.beginPath(); bctx.moveTo(e.fromX, e.fromY); bctx.lineTo(tipX, tipY); bctx.stroke();
+            bctx.fillStyle = e.color || '#d8dde3';
+            bctx.fillRect(tipX - 4, tipY - 3, 8, 6);
+            bctx.fillStyle = '#ffffff';
+            bctx.fillRect(tipX - 2, tipY - 1, 4, 2);
+        } else if (e.kind === 'spear') {
+            // rider: heavy mounted spear charge
+            const p = 1 - t;
+            const tipX = e.fromX + (e.toX - e.fromX) * (0.15 + 0.85 * p);
+            const tipY = e.fromY + (e.toY - e.fromY) * (0.15 + 0.85 * p);
+            bctx.strokeStyle = 'rgba(255,236,190,0.8)';
+            bctx.lineWidth = 4;
+            bctx.beginPath(); bctx.moveTo(e.fromX - (e.side==='hero'?10:-10), e.fromY + 4); bctx.lineTo(tipX, tipY); bctx.stroke();
+            bctx.fillStyle = e.color || '#f0e2c0';
+            bctx.fillRect(tipX - 5, tipY - 5, 10, 10);
+            bctx.fillStyle = '#fff8d8';
+            bctx.fillRect(tipX - 2, tipY - 2, 4, 4);
+            // dust
+            bctx.fillStyle = 'rgba(190,160,110,0.35)';
+            bctx.fillRect(e.fromX - (e.side==='hero'?18:-6), e.fromY + 24, 12, 4);
+        } else if (e.kind === 'slash') {
+            // knight: arc slash
+            const p = 1 - t;
+            const cx = e.toX - (e.side === 'hero' ? 10 : -10);
+            const cy = e.toY;
+            bctx.strokeStyle = e.color || '#ffe8a8';
+            bctx.lineWidth = 3;
+            bctx.beginPath();
+            if (e.side === 'hero') bctx.arc(cx, cy, 22, -1.2 + p*0.3, 0.9 + p*0.2);
+            else bctx.arc(cx, cy, 22, Math.PI - 0.9 - p*0.2, Math.PI + 1.2 - p*0.3);
+            bctx.stroke();
+            bctx.fillStyle = 'rgba(255,255,220,0.6)';
+            bctx.fillRect(cx + (e.side === 'hero' ? 8 : -12), cy - 10, 4, 20);
+        } else if (e.kind === 'poke') {
+            // peasant: short pitchfork poke
+            const p = 1 - t;
+            const tipX = e.fromX + (e.toX - e.fromX) * (0.2 + 0.8 * p);
+            const tipY = e.fromY + (e.toY - e.fromY) * (0.2 + 0.8 * p);
+            bctx.strokeStyle = '#c8b07a';
+            bctx.lineWidth = 3;
+            bctx.beginPath(); bctx.moveTo(e.fromX, e.fromY); bctx.lineTo(tipX, tipY); bctx.stroke();
+            bctx.fillStyle = '#d8dde3';
+            bctx.fillRect(tipX - 5, tipY - 5, 3, 10); bctx.fillRect(tipX - 1, tipY - 6, 3, 12); bctx.fillRect(tipX + 3, tipY - 5, 3, 10);
+        } else if (e.kind === 'claw') {
+            // zombie: claw marks
+            const p = 1 - t;
+            const cx = e.toX; const cy = e.toY;
+            bctx.strokeStyle = e.color || '#9be28a';
+            bctx.lineWidth = 2;
+            for (let i=-1;i<=1;i++) {
+                bctx.beginPath();
+                bctx.moveTo(cx - 10 + i*6, cy - 12 + i*2);
+                bctx.lineTo(cx + 6 + i*6 + p*4, cy + 10 + i*2);
+                bctx.stroke();
+            }
+        }
+        bctx.restore();
     }
 
     function drawBattleCharacter(x, y, type, faceLeft, fighter) {
@@ -1334,9 +1632,26 @@
         const dead = fighter && fighter.hp <= 0 && !fighter.ghost;
         const dir = faceLeft ? -1 : 1;
         const scale = 2.8;
+        const atk = fighter ? (fighter.attackAnim || 0) : 0;
+        const atkType = fighter ? fighter.attackType : null;
+
+        // Unique attack lunge/pose offset per character
+        let lungeX = 0, lungeY = 0;
+        if (atk > 0 && !dead) {
+            const p = Math.sin(atk * Math.PI); // 0..1..0
+            if (atkType === 'knight') { lungeX = p * 10; }
+            else if (atkType === 'spearman') { lungeX = p * 14; }
+            else if (atkType === 'rider') { lungeX = p * 18; lungeY = -p * 1; } // charge
+            else if (atkType === 'peasant') { lungeX = p * 9; lungeY = -p * 2; }
+            else if (atkType === 'archer') { lungeX = -p * 5; } // bow recoil
+            else if (atkType === 'crossbow') { lungeX = -p * 3; lungeY = p * 1; } // crossbow kick
+            else if (atkType === 'mage') { lungeY = -p * 4; lungeX = p * 2; } // cast lift
+            else if (atkType === 'zombie') { lungeX = p * 12; lungeY = -p * 2; }
+            else { lungeX = p * 8; }
+        }
 
         // Anchor: sprite row 30 (feet) should land on y.
-        bctx.translate(x + (faceLeft ? hit : -hit), y);
+        bctx.translate(x + (faceLeft ? hit : -hit) + (faceLeft ? -lungeX : lungeX), y + lungeY);
         bctx.scale(dir * scale, scale);
         bctx.translate(-16, -30);
 
