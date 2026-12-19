@@ -343,14 +343,21 @@
     // -------------------------------------------------------------
     const HEROES = [
         { id: 'mage',      name: 'Маг',         hp: 90, dmg: 26, color: '#7b6cff', accent: '#c9b8ff', weapon: 'staff' },
-        { id: 'knight',    name: 'Рыцарь',      hp: 50, dmg: 15, color: '#9aa3ad', accent: '#d7dde3', weapon: 'sword' },
+        { id: 'knight',    name: 'Рыцарь',      hp: 67, dmg: 15, color: '#9aa3ad', accent: '#d7dde3', weapon: 'sword' },
         { id: 'rider',     name: 'Всадник',     hp: 60, dmg: 17, color: '#8b6a4a', accent: '#d8b98c', weapon: 'spear' },
         { id: 'spearman',  name: 'Копейщик',    hp: 30, dmg: 15, color: '#6e8b5a', accent: '#b8d89a', weapon: 'pike' },
         { id: 'crossbow',  name: 'Арбалетчик',  hp: 46, dmg: 20, color: '#a07a52', accent: '#e2c08a', weapon: 'crossbow' },
         { id: 'archer',    name: 'Лучник',      hp: 15, dmg: 10, color: '#5f8f5a', accent: '#bfe0a8', weapon: 'bow' },
     ];
     const PEASANT = { id: 'peasant', name: 'Крестьянин', hp: 10, dmg: 5,  color: '#8a7a5a', accent: '#d8c9a0', weapon: 'pitchfork' };
-    const ZOMBIE  = { id: 'zombie',  name: 'Зомби',      hp: 100, dmg: 5, color: '#6f8a5f', accent: '#a7c79a', weapon: 'claws' };
+
+    const ENEMIES = [
+        { id: 'zombie',          name: 'Зомби',             hp: 100, dmg: 5, color: '#6f8a5f', accent: '#a7c79a', weapon: 'claws' },
+        { id: 'skeleton',        name: 'Скелет',            hp: 90,  dmg: 5, color: '#d8d2c0', accent: '#f2eee2', weapon: 'sword' },
+        { id: 'big_zombie',      name: 'Большой зомби',     hp: 110, dmg: 6, color: '#5f7a52', accent: '#9fbe8f', weapon: 'claws' },
+        { id: 'skeleton_archer', name: 'Скелет лучник',     hp: 80,  dmg: 6, color: '#cfc8b4', accent: '#efe8d4', weapon: 'bow' },
+        { id: 'headless_rider',  name: 'Всадник без головы',hp: 110, dmg: 8, color: '#5a4a42', accent: '#b8a090', weapon: 'spear' },
+    ];
 
     // -------------------------------------------------------------
     // STATE
@@ -732,6 +739,125 @@
             // boots
             R(11,28,4,2,'#3f3a32'); R(17,28,4,2,'#35302a');
             R(11,28,4,1,'#5a5248');
+        } else if (type === 'skeleton') {
+            // skull
+            R(12,6,8,6,'#e6e0d2'); R(13,6,6,1,'#f2eee4');
+            R(12,8,1,3,'#cfc8b8'); R(19,8,1,3,'#cfc8b8');
+            R(13,9,2,2,'#2a2420'); R(17,9,2,2,'#2a2420'); // eye sockets
+            P(14,10,'#7ad0ff'); P(18,10,'#7ad0ff'); // glow
+            R(15,11,2,1,'#b8b2a4'); // nose
+            R(13,12,6,1,'#b8b2a4'); R(13,13,1,1,'#8a8478'); R(15,13,1,1,'#8a8478'); R(17,13,1,1,'#8a8478');
+            // spine/neck
+            R(15,14,2,2,'#d8d2c4');
+            // ribcage
+            R(12,16,8,6,'#dcd6c8'); R(13,16,6,1,'#efeae0');
+            R(12,16,1,6,'#bfb8aa'); R(19,16,1,6,'#bfb8aa');
+            R(13,17,6,1,'#a8a296'); R(13,19,6,1,'#a8a296'); R(13,21,6,1,'#a8a296');
+            R(15,17,2,5,'#cfc8ba');
+            // shoulders
+            R(10,15,2,2,'#d8d2c4'); R(20,15,2,2,'#cfc8ba');
+            // arms
+            R(9,17,2,5,'#d6d0c2'); R(21,17,2,4,'#ccc6b8');
+            R(9,22,2,2,'#cfc8ba'); R(21,21,2,2,'#c2bcaf');
+            // sword
+            R(24,8,1,15,'#d8dde3'); R(25,9,1,13,'#aeb8c2'); R(24,7,1,1,'#f2f6fa');
+            R(23,22,3,1,'#a88952'); R(24,23,1,3,'#6a4a2a');
+            // pelvis
+            R(13,22,6,2,'#d4cec0');
+            // legs
+            R(13,24,2,4,'#d8d2c4'); R(17,24,2,4,'#ccc6b8');
+            R(13,26,2,1,'#b8b2a4'); R(17,26,2,1,'#b0aa9e');
+            // boots/bones
+            R(12,28,4,2,'#6a6258'); R(17,28,4,2,'#5e564e');
+        } else if (type === 'big_zombie') {
+            // bigger, bulkier zombie
+            R(11,4,10,2,'#44523a'); R(10,6,3,3,'#4f5f44'); R(19,6,3,2,'#3f4f38');
+            // head
+            R(11,7,10,8,'#739064'); R(11,7,10,1,'#648156');
+            R(11,8,1,6,'#5f7a56'); R(20,8,1,6,'#56704e');
+            P(13,9,'#8fb07f'); P(18,10,'#97b887');
+            R(13,10,2,2,'#e04a3a'); R(17,10,2,2,'#e04a3a'); // eyes
+            P(14,11,'#7a1e1a'); P(18,11,'#7a1e1a');
+            R(15,12,2,1,'#58704f'); R(14,13,4,2,'#3a4a30');
+            P(14,13,'#d8d8c8'); P(17,14,'#d8d8c8'); // teeth
+            R(10,15,2,2,'#5f7a56');
+            // huge torso
+            R(8,15,16,9,'#5a6d7a'); R(9,15,14,1,'#738696');
+            R(8,16,2,8,'#4c5d69'); R(22,16,2,8,'#465662');
+            // wounds
+            R(14,18,4,3,'#6e8a60'); R(15,18,2,1,'#a83a32'); R(15,20,2,1,'#a83a32');
+            P(15,19,'#d0c2a8'); P(16,19,'#d0c2a8');
+            // arms massive
+            R(4,16,4,3,'#739064'); R(24,16,4,3,'#648156');
+            R(3,18,2,3,'#5f7a56'); R(27,18,2,3,'#56704e');
+            R(2,20,3,2,'#5a6a5a'); R(27,20,3,2,'#4f5e50');
+            // belt/pants
+            R(9,23,14,2,'#46535e'); R(9,23,14,1,'#5f707c');
+            R(11,25,4,4,'#424d58'); R(17,25,4,4,'#39444e');
+            R(12,26,2,2,'#6e8a60');
+            // boots
+            R(10,28,5,2,'#3a3430'); R(17,28,5,2,'#322d29');
+            R(10,28,5,1,'#5a5248'); R(17,28,5,1,'#524a42');
+        } else if (type === 'skeleton_archer') {
+            // skull
+            R(12,6,8,6,'#e6e0d2'); R(13,6,6,1,'#f2eee4');
+            R(12,8,1,3,'#cfc8b8'); R(19,8,1,3,'#cfc8b8');
+            R(13,9,2,2,'#2a2420'); R(17,9,2,2,'#2a2420');
+            P(14,10,'#ffae6a'); P(18,10,'#ffae6a');
+            R(15,11,2,1,'#b8b2a4');
+            R(13,12,6,1,'#b8b2a4'); R(13,13,1,1,'#8a8478'); R(15,13,1,1,'#8a8478'); R(17,13,1,1,'#8a8478');
+            // hood/rag
+            R(11,6,2,2,'#5a5a52'); R(19,6,2,2,'#4f4f48');
+            // torso
+            R(12,15,8,7,'#d8d2c4'); R(13,15,6,1,'#ece6d8');
+            R(12,15,1,7,'#bfb8aa'); R(19,15,1,7,'#b6afa2');
+            R(13,17,6,1,'#a8a296'); R(13,19,6,1,'#a8a296');
+            R(15,16,2,5,'#cfc8ba');
+            // arms
+            R(10,16,2,5,'#d2ccc0'); R(21,16,2,5,'#c8c2b6');
+            R(10,20,2,2,'#c2bcaf'); R(21,20,2,2,'#b8b2a6');
+            // quiver
+            R(7,13,2,8,'#6a5238'); R(7,12,2,1,'#7a6044');
+            P(7,12,'#c8b07a'); P(8,11,'#d8dde3'); P(7,11,'#d8dde3');
+            // bow
+            R(24,7,1,2,'#8a6a4a'); R(25,9,1,2,'#9a7856'); R(26,11,1,3,'#9a7856');
+            R(26,14,1,3,'#9a7856'); R(25,17,1,2,'#8a6a4a'); R(24,19,1,2,'#7a5c40');
+            R(24,9,1,10,'#e2e2d8');
+            R(18,13,6,1,'#c8b07a'); P(17,13,'#d8dde3');
+            // pelvis/legs
+            R(13,22,6,2,'#d0cabd');
+            R(13,24,2,4,'#d6d0c2'); R(17,24,2,4,'#cbc5b8');
+            R(12,28,4,2,'#5e564e'); R(17,28,4,2,'#555048');
+        } else if (type === 'headless_rider') {
+            // headless shoulders/armor
+            R(12,7,8,2,'#6a5550'); R(11,9,10,3,'#7a6460');
+            R(13,9,6,2,'#4a3a36'); // empty collar
+            R(15,7,2,1,'#8a746e');
+            // torso
+            R(11,12,10,5,'#5a4a46'); R(12,12,8,1,'#7a6864');
+            R(13,13,6,3,'#6a5a56'); R(11,16,10,1,'#3f2f2c');
+            // cape
+            R(9,12,2,6,'#4a2f38'); R(21,12,2,5,'#3f2730');
+            // horse body
+            R(5,18,22,6,'#3f3432'); R(6,19,20,4,'#554846');
+            R(5,18,22,1,'#6a5c5a'); R(5,23,22,1,'#2f2624');
+            // saddle
+            R(11,17,8,3,'#3a2422'); R(12,17,6,1,'#5a3a36');
+            // horse head (dark)
+            R(2,16,5,5,'#3f3432'); R(2,16,5,1,'#5a4e4c');
+            R(1,17,2,2,'#332a28'); R(0,18,1,1,'#2a2220');
+            P(3,18,'#d86a4a'); P(2,19,'#2a2220'); // glowing eye
+            R(6,16,2,2,'#2a2220'); R(8,17,2,2,'#2a2220'); // mane
+            // tail
+            R(26,19,2,4,'#2a2220'); R(27,22,1,2,'#1f1918');
+            // legs (horse)
+            R(7,24,2,5,'#332a28'); R(11,24,2,5,'#2d2524');
+            R(18,24,2,5,'#332a28'); R(23,24,2,5,'#2d2524');
+            R(6,28,3,1,'#1f1918'); R(10,28,3,1,'#1f1918'); R(17,28,3,1,'#1f1918'); R(22,28,3,1,'#1f1918');
+            // rider legs
+            R(13,21,2,3,'#4a3e3a'); R(17,21,2,3,'#3f3432');
+            // dark spear
+            R(26,1,1,24,'#6a5a52'); R(25,0,3,2,'#c8b8b0'); R(26,0,1,1,'#efe8e2');
         } else {
             R(12,10,8,8,'#555'); R(14,12,4,4,'#888');
             P(14,12,OL); P(17,12,OL);
@@ -936,11 +1062,14 @@
             y: groundY + depthY[i],
             flash: 0,
             hitOffset: 0,
+            hurtAnim: 0,
             attackAnim: 0,   // 0..1
             attackType: null,
             alive: true,
         };
     }
+
+    function randomEnemy() { return ENEMIES[Math.floor(Math.random() * ENEMIES.length)]; }
 
     function startBattle() {
         if (state.battle) return;
@@ -949,7 +1078,10 @@
         state.nextBuffs.dmg = 0;
 
         const heroes = state.team.map((h, i) => makeUnit({ ...h }, 'hero', i, 3));
-        const zombies = [0,1,2].map((i) => makeUnit({ ...ZOMBIE, name: `Зомби ${i + 1}` }, 'zombie', i, 3));
+        const zombies = [0,1,2].map((i) => {
+            const e = randomEnemy();
+            return makeUnit({ ...e, name: e.name }, 'zombie', i, 3);
+        });
 
         state.battle = {
             heroes,
@@ -961,7 +1093,7 @@
             effects: [],
             shake: 0,
         };
-        logBattle(`Бой начался! ${heroes.map(h=>h.name).join(', ')} против 3 зомби (по 100 HP каждый).`);
+        logBattle(`Бой начался! ${heroes.map(h=>h.name).join(', ')} против: ${zombies.map(z=>z.name).join(', ')}.`);
     }
 
     function living(units) { return units.filter(u => u.alive && u.hp > 0); }
@@ -974,13 +1106,18 @@
         for (let i = b.effects.length - 1; i >= 0; i--) {
             const e = b.effects[i];
             e.life -= dt;
-            if (e.kind === 'text' || e.kind === 'hit') e.y -= 22 * dt;
+            if (e.kind === 'text') e.y -= 22 * dt;
+            else if (e.kind === 'hit' || e.kind === 'fireBurst') e.y -= 10 * dt;
+            else if (e.kind === 'ember') { e.x += (e.vx || 0) * dt; e.y += (e.vy || 0) * dt; e.vy = (e.vy || 0) + 40 * dt; }
+            else if (e.kind === 'spark') { e.x += (e.vx || 0) * dt; e.y += (e.vy || 0) * dt; e.vy = (e.vy || 0) + 90 * dt; }
+            else if (e.kind === 'blood') { e.x += (e.vx || 0) * dt; e.y += (e.vy || 0) * dt; e.vy = (e.vy || 0) + 120 * dt; }
             if (e.life <= 0) b.effects.splice(i, 1);
         }
         for (const u of [...b.heroes, ...b.zombies]) {
             u.flash = Math.max(0, u.flash - dt);
-            u.hitOffset = Math.max(0, u.hitOffset - dt * 60);
-            u.attackAnim = Math.max(0, (u.attackAnim || 0) - dt * 2.6);
+            u.hitOffset = Math.max(0, u.hitOffset - dt * 70);
+            u.hurtAnim = Math.max(0, (u.hurtAnim || 0) - dt * 3.2);
+            u.attackAnim = Math.max(0, (u.attackAnim || 0) - dt * 2.4);
             if (u.attackAnim === 0) u.attackType = null;
         }
         b.shake = Math.max(0, b.shake - dt * 8);
@@ -1018,8 +1155,9 @@
     function doAttack(attacker, defender, b) {
         const damage = attacker.dmg;
         defender.hp = Math.max(0, defender.hp - damage);
-        defender.flash = 0.18;
-        defender.hitOffset = 10;
+        defender.flash = 0.22;
+        defender.hitOffset = 12;
+        defender.hurtAnim = 1;
         attacker.attackAnim = 1;
         attacker.attackType = attacker.id;
         b.shake = 0; // disabled (no jitter)
@@ -1027,33 +1165,50 @@
 
         // unique per-character visual effect
         const fromX = attacker.x + (attacker.side === 'hero' ? 28 : -28);
-        const fromY = attacker.y - 46;
+        const fromY = attacker.y - 48;
         const toX = defender.x + (defender.side === 'hero' ? 10 : -10);
-        const toY = defender.y - 46;
-        const effectBase = { life: 0.42, maxLife: 0.42, fromX, fromY, toX, toY, side: attacker.side };
+        const toY = defender.y - 48;
+        const effectBase = { life: 0.46, maxLife: 0.46, fromX, fromY, toX, toY, side: attacker.side, targetSide: defender.side };
         const id = attacker.id;
-        if (id === 'mage') b.effects.push({ ...effectBase, kind: 'bolt', color: '#8fd8ff', glow: '#d7f4ff' });
-        else if (id === 'archer') b.effects.push({ ...effectBase, kind: 'arrow', color: '#e6d29a' });
+        if (id === 'mage') b.effects.push({ ...effectBase, kind: 'fireball', color: '#ffb04a', glow: '#ff6a2a' });
+        else if (id === 'archer' || id === 'skeleton_archer') b.effects.push({ ...effectBase, kind: 'arrow', color: '#e6d29a' });
         else if (id === 'crossbow') b.effects.push({ ...effectBase, kind: 'boltCross', color: '#d8dde3' });
         else if (id === 'spearman') b.effects.push({ ...effectBase, kind: 'thrust', color: '#d8dde3' });
-        else if (id === 'rider') b.effects.push({ ...effectBase, kind: 'spear', color: '#f0e2c0' });
-        else if (id === 'knight') b.effects.push({ ...effectBase, kind: 'slash', color: '#ffe8a8' });
+        else if (id === 'rider' || id === 'headless_rider') b.effects.push({ ...effectBase, kind: 'spear', color: '#f0e2c0' });
+        else if (id === 'knight' || id === 'skeleton') b.effects.push({ ...effectBase, kind: 'slash', color: '#ffe8a8' });
         else if (id === 'peasant') b.effects.push({ ...effectBase, kind: 'poke', color: '#d8d0b0' });
-        else if (id === 'zombie') b.effects.push({ ...effectBase, kind: 'claw', color: '#9be28a' });
+        else if (id === 'zombie' || id === 'big_zombie') b.effects.push({ ...effectBase, kind: 'claw', color: id === 'big_zombie' ? '#a4e07a' : '#9be28a' });
         else b.effects.push({ ...effectBase, kind: 'slash', color: '#ffe8a8' });
 
-        // impact puff
-        b.effects.push({ kind:'hit', x: toX, y: toY, life: 0.22, maxLife: 0.22, color: '#ffd8a0' });
+        // impact / damage effects (more detailed)
+        if (id === 'mage') {
+            b.effects.push({ kind:'fireBurst', x: toX, y: toY, life: 0.34, maxLife: 0.34 });
+            for (let i=0;i<6;i++) b.effects.push({ kind:'ember', x: toX + (Math.random()*18-9), y: toY + (Math.random()*10-5), vx:(Math.random()*30-15), vy:(-40-Math.random()*30), life:0.45+Math.random()*0.2, maxLife:0.65, color: i%2?'#ffcc66':'#ff7a2a' });
+        } else if (id === 'archer' || id === 'crossbow' || id === 'skeleton_archer') {
+            b.effects.push({ kind:'hit', x: toX, y: toY, life: 0.18, maxLife: 0.18, color: '#ffe8b0' });
+            for (let i=0;i<4;i++) b.effects.push({ kind:'spark', x: toX, y: toY, vx:(Math.random()*50-25), vy:(-20-Math.random()*35), life:0.25+Math.random()*0.1, maxLife:0.35, color:'#fff2c8' });
+        } else if (id === 'zombie' || id === 'big_zombie') {
+            b.effects.push({ kind:'hit', x: toX, y: toY, life: 0.22, maxLife: 0.22, color: '#b8f0a0' });
+            for (let i=0;i<5;i++) b.effects.push({ kind:'spark', x: toX, y: toY, vx:(Math.random()*40-20), vy:(-10-Math.random()*25), life:0.28+Math.random()*0.1, maxLife:0.38, color: id==='big_zombie' ? '#a8e07a' : '#8fd86a' });
+        } else {
+            b.effects.push({ kind:'hit', x: toX, y: toY, life: 0.2, maxLife: 0.2, color: '#ffd8a0' });
+            for (let i=0;i<4;i++) b.effects.push({ kind:'spark', x: toX, y: toY, vx:(Math.random()*60-30), vy:(-15-Math.random()*35), life:0.22+Math.random()*0.12, maxLife:0.34, color:'#ffe6a8' });
+        }
+        // blood/damage splatter (generic)
+        const bloodColor = (defender.id === 'zombie' || defender.id === 'big_zombie') ? '#7fb36a'
+            : (defender.id === 'skeleton' || defender.id === 'skeleton_archer' || defender.id === 'headless_rider') ? '#d8d2c0'
+            : '#c84a3a';
+        for (let i=0;i<3;i++) b.effects.push({ kind:'blood', x: toX + (Math.random()*10-5), y: toY + (Math.random()*8-4), vx:(Math.random()*36-18) + (defender.side==='hero'?-10:10), vy:(-10-Math.random()*28), life:0.35+Math.random()*0.15, maxLife:0.5, color: bloodColor });
 
         if (state.settings.showDamage) {
             b.effects.push({
                 kind: 'text',
                 x: defender.x + (defender.side === 'zombie' ? -10 : 10),
-                y: defender.y - 72,
+                y: defender.y - 76,
                 text: `-${damage}`,
                 life: 0.9,
                 maxLife: 0.9,
-                color: '#ffb0a0'
+                color: id === 'mage' ? '#ffcf7a' : '#ffb0a0'
             });
         }
         const who = attacker.name;
@@ -1071,11 +1226,11 @@
             state.wins += 1;
             const reward = 15 + Math.floor(Math.random() * 10);
             state.gold += reward;
-            logBattle(`Победа! Отряд уничтожил всех зомби. Награда: +${reward} золота.`);
+            logBattle(`Победа! Отряд уничтожил всех врагов. Награда: +${reward} золота.`);
             setSlotMessage('Победа! Нажми «Новый раунд», чтобы сыграть снова.', '#8ff0a0');
             sfxWin();
         } else {
-            logBattle('Поражение... Зомби одолели ваш отряд. Попробуйте снова!');
+            logBattle('Поражение... Враги одолели ваш отряд. Попробуйте снова!');
             setSlotMessage('Поражение. Нажми «Новый раунд» или «Сбросить игру».', '#ff9a9a');
             sfxLose();
         }
@@ -1272,7 +1427,11 @@
 
         // draw shadows and units (back to front by y)
         const all = [...heroes.map(u => ({...u, kind:'hero'})), ...zombies.map(u => ({...u, kind:'zombie'}))].sort((a,b)=>a.y-b.y);
-        for (const u of all) drawShadow(u.x, u.y + 2, 34, 7);
+        for (const u of all) {
+            const rx = (u.id === 'big_zombie') ? 42 : (u.id === 'headless_rider' ? 44 : 34);
+            const ry = (u.id === 'big_zombie') ? 8 : 7;
+            drawShadow(u.x, u.y + 2, rx, ry);
+        }
         for (const u of all) drawBattleCharacter(u.x, u.y, u.id, u.side === 'zombie', u);
 
         if (b) {
@@ -1281,7 +1440,7 @@
         bctx.restore();
 
         drawTeamHud(30, 16, 'Твой отряд', heroes, '#5fb0ff', true);
-        drawTeamHud(w - 350, 16, 'Зомби', zombies, '#8fd06a', false);
+        drawTeamHud(w - 350, 16, 'Враги', zombies, '#8fd06a', false);
 
         bctx.textAlign = 'center';
         bctx.font = 'bold 18px "Courier New", monospace';
@@ -1306,7 +1465,7 @@
         return [0,1,2].map(i => makeUnit({ ...PEASANT, name: '???', hp: 0, maxHp: 1 }, 'hero', i, 3)).map(u => ({...u, id: 'peasant', ghost:true}));
     }
     function defaultDisplayZombies() {
-        return [0,1,2].map(i => makeUnit({ ...ZOMBIE, name: `Зомби ${i+1}` }, 'zombie', i, 3));
+        return [0,1,2].map(i => makeUnit({ ...ENEMIES[0], name: ENEMIES[0].name }, 'zombie', i, 3));
     }
 
     function drawHill(x, y, w, h) {
@@ -1504,123 +1663,245 @@
             bctx.font = 'bold 20px "Courier New", monospace';
             bctx.textAlign = 'center';
             bctx.fillText(e.text, e.x, e.y);
+
         } else if (e.kind === 'hit') {
+            // impact flash
             bctx.fillStyle = e.color || '#ffd8a0';
-            bctx.fillRect(e.x - 6, e.y - 2, 12, 4);
-            bctx.fillRect(e.x - 2, e.y - 6, 4, 12);
-            bctx.fillStyle = '#fff2c8';
-            bctx.fillRect(e.x - 2, e.y - 2, 4, 4);
-        } else if (e.kind === 'bolt') {
-            // mage: magic orb + trail
+            bctx.fillRect(e.x - 8, e.y - 2, 16, 4);
+            bctx.fillRect(e.x - 2, e.y - 8, 4, 16);
+            bctx.fillRect(e.x - 6, e.y - 6, 3, 3);
+            bctx.fillRect(e.x + 4, e.y - 6, 3, 3);
+            bctx.fillRect(e.x - 6, e.y + 4, 3, 3);
+            bctx.fillRect(e.x + 4, e.y + 4, 3, 3);
+            bctx.fillStyle = '#fff6d0';
+            bctx.fillRect(e.x - 3, e.y - 3, 6, 6);
+
+        } else if (e.kind === 'fireball') {
+            // MAGE: fireball projectile with trail
             const p = 1 - t;
             const x = e.fromX + (e.toX - e.fromX) * p;
-            const y = e.fromY + (e.toY - e.fromY) * p - Math.sin(p * Math.PI) * 18;
-            bctx.strokeStyle = 'rgba(120,210,255,0.5)';
-            bctx.lineWidth = 3;
-            bctx.beginPath(); bctx.moveTo(e.fromX, e.fromY); bctx.lineTo(x, y); bctx.stroke();
-            bctx.fillStyle = e.glow || '#d7f4ff';
-            bctx.fillRect(x - 6, y - 6, 12, 12);
-            bctx.fillStyle = e.color || '#8fd8ff';
+            const y = e.fromY + (e.toY - e.fromY) * p - Math.sin(p * Math.PI) * 22;
+            // cast glow at origin
+            if (p < 0.25) {
+                const a = (0.25 - p) / 0.25;
+                bctx.globalAlpha = a * 0.6;
+                bctx.fillStyle = '#ffb04a';
+                bctx.fillRect(e.fromX - 10, e.fromY - 10, 20, 20);
+                bctx.fillStyle = '#fff0a0';
+                bctx.fillRect(e.fromX - 5, e.fromY - 5, 10, 10);
+                bctx.globalAlpha = Math.max(0, Math.min(1, t));
+            }
+            // trail
+            for (let i = 1; i <= 5; i++) {
+                const tp = Math.max(0, p - i * 0.05);
+                const tx = e.fromX + (e.toX - e.fromX) * tp;
+                const ty = e.fromY + (e.toY - e.fromY) * tp - Math.sin(tp * Math.PI) * 22;
+                bctx.globalAlpha = (0.18 - i * 0.025) * (t + 0.2);
+                bctx.fillStyle = i < 3 ? '#ff8a2a' : '#aa3a1a';
+                bctx.fillRect(tx - (5-i), ty - (5-i), (10-i*2), (10-i*2));
+            }
+            bctx.globalAlpha = Math.max(0, Math.min(1, t));
+            // outer fire
+            bctx.fillStyle = '#ff5a1a';
+            bctx.fillRect(x - 10, y - 8, 20, 16);
+            bctx.fillRect(x - 8, y - 12, 16, 24);
+            // mid flame
+            bctx.fillStyle = '#ff9a2a';
+            bctx.fillRect(x - 7, y - 6, 14, 12);
+            bctx.fillRect(x - 5, y - 9, 10, 18);
+            // hot core
+            bctx.fillStyle = '#ffd86a';
             bctx.fillRect(x - 4, y - 4, 8, 8);
-            bctx.fillStyle = '#ffffff';
+            bctx.fillStyle = '#fff6c8';
             bctx.fillRect(x - 2, y - 2, 4, 4);
+            // flame licks
+            bctx.fillStyle = '#ff7a22';
+            bctx.fillRect(x - 12, y - 2, 3, 4);
+            bctx.fillRect(x + 9, y - 2, 3, 4);
+            bctx.fillRect(x - 2, y - 14, 4, 3);
+            bctx.fillRect(x - 6, y + 9, 3, 3);
+
+        } else if (e.kind === 'fireBurst') {
+            // explosion on hit
+            const r = (1 - t);
+            bctx.fillStyle = '#ff7a1a';
+            bctx.fillRect(e.x - 14 - r*6, e.y - 10 - r*4, 28 + r*12, 20 + r*8);
+            bctx.fillStyle = '#ffb040';
+            bctx.fillRect(e.x - 10 - r*4, e.y - 8 - r*3, 20 + r*8, 16 + r*6);
+            bctx.fillStyle = '#ffe07a';
+            bctx.fillRect(e.x - 6, e.y - 5, 12, 10);
+            bctx.fillStyle = '#fff6d0';
+            bctx.fillRect(e.x - 3, e.y - 2, 6, 4);
+            // flame tongues
+            bctx.fillStyle = '#ff6a1a';
+            bctx.fillRect(e.x - 18 - r*4, e.y - 2, 5, 4);
+            bctx.fillRect(e.x + 13 + r*4, e.y - 2, 5, 4);
+            bctx.fillRect(e.x - 2, e.y - 16 - r*6, 4, 6);
+            bctx.fillRect(e.x - 10, e.y + 10 + r*4, 4, 5);
+            bctx.fillRect(e.x + 8, e.y + 10 + r*4, 4, 5);
+
+        } else if (e.kind === 'ember') {
+            bctx.fillStyle = e.color || '#ffcc66';
+            const s = e.life > (e.maxLife*0.5) ? 4 : 3;
+            bctx.fillRect(e.x - s/2, e.y - s/2, s, s);
+            if (e.life > (e.maxLife*0.6)) { bctx.fillStyle = '#fff2b0'; bctx.fillRect(e.x-1, e.y-1, 2, 2); }
+
+        } else if (e.kind === 'spark') {
+            bctx.fillStyle = e.color || '#ffe6a8';
+            bctx.fillRect(e.x - 2, e.y - 2, 4, 4);
+            bctx.fillStyle = '#ffffff';
+            bctx.fillRect(e.x - 1, e.y - 1, 2, 2);
+
+        } else if (e.kind === 'blood') {
+            bctx.fillStyle = e.color || '#c84a3a';
+            bctx.fillRect(e.x - 2, e.y - 2, 4, 4);
+            if ((e.maxLife - e.life) > 0.2) { bctx.globalAlpha = t * 0.5; bctx.fillRect(e.x - 1, e.y + 3, 3, 2); }
+
         } else if (e.kind === 'arrow') {
-            // archer: arrow projectile
+            // archer: arrow projectile with trail
             const p = 1 - t;
             const x = e.fromX + (e.toX - e.fromX) * p;
-            const y = e.fromY + (e.toY - e.fromY) * p - Math.sin(p * Math.PI) * 10;
+            const y = e.fromY + (e.toY - e.fromY) * p - Math.sin(p * Math.PI) * 14;
             const ang = Math.atan2((e.toY - e.fromY), (e.toX - e.fromX));
+            // trail
+            bctx.globalAlpha = t * 0.25;
+            bctx.strokeStyle = '#e8e0c0';
+            bctx.lineWidth = 2;
+            bctx.beginPath(); bctx.moveTo(e.fromX, e.fromY); bctx.lineTo(x, y); bctx.stroke();
+            bctx.globalAlpha = Math.max(0, Math.min(1, t));
             bctx.save();
             bctx.translate(x, y);
             bctx.rotate(ang);
-            bctx.fillStyle = '#c8b07a';
-            bctx.fillRect(-10, -1, 20, 2);
-            bctx.fillStyle = '#e8edf2';
-            bctx.fillRect(8, -2, 4, 4);
-            bctx.fillStyle = '#f2f6fa';
-            bctx.fillRect(10, -1, 2, 2);
+            bctx.fillStyle = '#b8945a';
+            bctx.fillRect(-12, -1, 22, 3);
+            bctx.fillStyle = '#d8c488';
+            bctx.fillRect(-10, -1, 10, 2);
             bctx.fillStyle = '#d8dde3';
-            bctx.fillRect(-12, -2, 3, 1); bctx.fillRect(-12, 1, 3, 1);
+            bctx.fillRect(8, -2, 5, 5);
+            bctx.fillStyle = '#f4f8fb';
+            bctx.fillRect(11, -1, 3, 3);
+            bctx.fillStyle = '#e8edf2';
+            bctx.fillRect(-14, -3, 3, 2); bctx.fillRect(-14, 2, 3, 2); bctx.fillRect(-11, -2, 2, 1); bctx.fillRect(-11, 2, 2, 1);
             bctx.restore();
+
         } else if (e.kind === 'boltCross') {
-            // crossbow: fast bolt
+            // crossbow: fast bolt with streak
             const p = 1 - t;
             const x = e.fromX + (e.toX - e.fromX) * p;
             const y = e.fromY + (e.toY - e.fromY) * p;
             const ang = Math.atan2((e.toY - e.fromY), (e.toX - e.fromX));
+            bctx.globalAlpha = t * 0.2;
+            bctx.strokeStyle = '#d8dde3';
+            bctx.lineWidth = 2;
+            bctx.beginPath(); bctx.moveTo(e.fromX, e.fromY); bctx.lineTo(x, y); bctx.stroke();
+            bctx.globalAlpha = Math.max(0, Math.min(1, t));
             bctx.save();
             bctx.translate(x, y);
             bctx.rotate(ang);
-            bctx.fillStyle = '#9aa3ad';
-            bctx.fillRect(-12, -1, 24, 3);
+            bctx.fillStyle = '#8a929c';
+            bctx.fillRect(-14, -2, 28, 4);
+            bctx.fillStyle = '#c8ced6';
+            bctx.fillRect(-10, -1, 18, 2);
             bctx.fillStyle = '#eef3f8';
-            bctx.fillRect(10, -2, 5, 5);
-            bctx.fillStyle = '#7a5a3a';
-            bctx.fillRect(-14, -2, 4, 4);
+            bctx.fillRect(10, -3, 6, 6);
+            bctx.fillStyle = '#ffffff';
+            bctx.fillRect(13, -1, 3, 2);
+            bctx.fillStyle = '#6a5038';
+            bctx.fillRect(-16, -3, 4, 6);
             bctx.restore();
+
         } else if (e.kind === 'thrust') {
             // spearman: quick thrust line + tip
             const p = 1 - t;
-            const tipX = e.fromX + (e.toX - e.fromX) * (0.3 + 0.7 * p);
-            const tipY = e.fromY + (e.toY - e.fromY) * (0.3 + 0.7 * p);
-            bctx.strokeStyle = 'rgba(220,230,240,0.75)';
-            bctx.lineWidth = 3;
+            const tipX = e.fromX + (e.toX - e.fromX) * (0.2 + 0.8 * p);
+            const tipY = e.fromY + (e.toY - e.fromY) * (0.2 + 0.8 * p);
+            // shaft blur
+            bctx.strokeStyle = 'rgba(180,160,120,0.35)';
+            bctx.lineWidth = 5;
+            bctx.beginPath(); bctx.moveTo(e.fromX - (e.side==='hero'?8:-8), e.fromY + 2); bctx.lineTo(tipX, tipY); bctx.stroke();
+            bctx.strokeStyle = 'rgba(230,236,244,0.8)';
+            bctx.lineWidth = 2;
             bctx.beginPath(); bctx.moveTo(e.fromX, e.fromY); bctx.lineTo(tipX, tipY); bctx.stroke();
             bctx.fillStyle = e.color || '#d8dde3';
-            bctx.fillRect(tipX - 4, tipY - 3, 8, 6);
+            bctx.fillRect(tipX - 5, tipY - 4, 10, 8);
             bctx.fillStyle = '#ffffff';
-            bctx.fillRect(tipX - 2, tipY - 1, 4, 2);
+            bctx.fillRect(tipX - 2, tipY - 2, 5, 4);
+
         } else if (e.kind === 'spear') {
             // rider: heavy mounted spear charge
             const p = 1 - t;
-            const tipX = e.fromX + (e.toX - e.fromX) * (0.15 + 0.85 * p);
-            const tipY = e.fromY + (e.toY - e.fromY) * (0.15 + 0.85 * p);
-            bctx.strokeStyle = 'rgba(255,236,190,0.8)';
+            const tipX = e.fromX + (e.toX - e.fromX) * (0.1 + 0.9 * p);
+            const tipY = e.fromY + (e.toY - e.fromY) * (0.1 + 0.9 * p);
+            bctx.strokeStyle = 'rgba(255,236,190,0.35)';
+            bctx.lineWidth = 8;
+            bctx.beginPath(); bctx.moveTo(e.fromX - (e.side==='hero'?18:-18), e.fromY + 6); bctx.lineTo(tipX, tipY); bctx.stroke();
+            bctx.strokeStyle = 'rgba(255,240,200,0.9)';
             bctx.lineWidth = 4;
             bctx.beginPath(); bctx.moveTo(e.fromX - (e.side==='hero'?10:-10), e.fromY + 4); bctx.lineTo(tipX, tipY); bctx.stroke();
             bctx.fillStyle = e.color || '#f0e2c0';
-            bctx.fillRect(tipX - 5, tipY - 5, 10, 10);
+            bctx.fillRect(tipX - 6, tipY - 5, 12, 10);
             bctx.fillStyle = '#fff8d8';
-            bctx.fillRect(tipX - 2, tipY - 2, 4, 4);
+            bctx.fillRect(tipX - 3, tipY - 2, 6, 4);
             // dust
-            bctx.fillStyle = 'rgba(190,160,110,0.35)';
-            bctx.fillRect(e.fromX - (e.side==='hero'?18:-6), e.fromY + 24, 12, 4);
+            bctx.fillStyle = 'rgba(190,160,110,' + (0.28 * t).toFixed(3) + ')';
+            bctx.fillRect(e.fromX - (e.side==='hero'?26:-2), e.fromY + 22, 16, 5);
+            bctx.fillRect(e.fromX - (e.side==='hero'?40:10), e.fromY + 26, 10, 3);
+
         } else if (e.kind === 'slash') {
-            // knight: arc slash
+            // knight: arc slash with trail
             const p = 1 - t;
-            const cx = e.toX - (e.side === 'hero' ? 10 : -10);
+            const cx = e.toX - (e.side === 'hero' ? 8 : -8);
             const cy = e.toY;
+            bctx.strokeStyle = 'rgba(255,245,200,0.25)';
+            bctx.lineWidth = 8;
+            bctx.beginPath();
+            if (e.side === 'hero') bctx.arc(cx, cy, 24, -1.3 + p*0.2, 1.0 + p*0.15);
+            else bctx.arc(cx, cy, 24, Math.PI - 1.0 - p*0.15, Math.PI + 1.3 - p*0.2);
+            bctx.stroke();
             bctx.strokeStyle = e.color || '#ffe8a8';
             bctx.lineWidth = 3;
             bctx.beginPath();
-            if (e.side === 'hero') bctx.arc(cx, cy, 22, -1.2 + p*0.3, 0.9 + p*0.2);
-            else bctx.arc(cx, cy, 22, Math.PI - 0.9 - p*0.2, Math.PI + 1.2 - p*0.3);
+            if (e.side === 'hero') bctx.arc(cx, cy, 24, -1.2 + p*0.3, 0.9 + p*0.2);
+            else bctx.arc(cx, cy, 24, Math.PI - 0.9 - p*0.2, Math.PI + 1.2 - p*0.3);
             bctx.stroke();
-            bctx.fillStyle = 'rgba(255,255,220,0.6)';
-            bctx.fillRect(cx + (e.side === 'hero' ? 8 : -12), cy - 10, 4, 20);
+            // slash spark line
+            bctx.strokeStyle = '#ffffff';
+            bctx.lineWidth = 2;
+            bctx.beginPath();
+            if (e.side === 'hero') bctx.arc(cx, cy, 20, -0.6 + p*0.2, 0.4 + p*0.1);
+            else bctx.arc(cx, cy, 20, Math.PI - 0.4 - p*0.1, Math.PI + 0.6 - p*0.2);
+            bctx.stroke();
+
         } else if (e.kind === 'poke') {
             // peasant: short pitchfork poke
             const p = 1 - t;
-            const tipX = e.fromX + (e.toX - e.fromX) * (0.2 + 0.8 * p);
-            const tipY = e.fromY + (e.toY - e.fromY) * (0.2 + 0.8 * p);
-            bctx.strokeStyle = '#c8b07a';
+            const tipX = e.fromX + (e.toX - e.fromX) * (0.15 + 0.85 * p);
+            const tipY = e.fromY + (e.toY - e.fromY) * (0.15 + 0.85 * p);
+            bctx.strokeStyle = 'rgba(200,176,122,0.35)';
+            bctx.lineWidth = 6;
+            bctx.beginPath(); bctx.moveTo(e.fromX, e.fromY); bctx.lineTo(tipX, tipY); bctx.stroke();
+            bctx.strokeStyle = '#a88952';
             bctx.lineWidth = 3;
             bctx.beginPath(); bctx.moveTo(e.fromX, e.fromY); bctx.lineTo(tipX, tipY); bctx.stroke();
             bctx.fillStyle = '#d8dde3';
-            bctx.fillRect(tipX - 5, tipY - 5, 3, 10); bctx.fillRect(tipX - 1, tipY - 6, 3, 12); bctx.fillRect(tipX + 3, tipY - 5, 3, 10);
+            bctx.fillRect(tipX - 6, tipY - 6, 3, 12); bctx.fillRect(tipX - 1, tipY - 7, 3, 14); bctx.fillRect(tipX + 4, tipY - 6, 3, 12);
+            bctx.fillStyle = '#f2f6fa';
+            bctx.fillRect(tipX - 5, tipY - 6, 1, 3); bctx.fillRect(tipX, tipY - 7, 1, 3); bctx.fillRect(tipX + 5, tipY - 6, 1, 3);
+
         } else if (e.kind === 'claw') {
-            // zombie: claw marks
+            // zombie: claw marks with green poison tint
             const p = 1 - t;
             const cx = e.toX; const cy = e.toY;
+            bctx.strokeStyle = 'rgba(120,220,90,0.25)';
+            bctx.lineWidth = 5;
+            for (let i=-1;i<=1;i++) { bctx.beginPath(); bctx.moveTo(cx - 10 + i*7, cy - 14 + i*2); bctx.lineTo(cx + 8 + i*7 + p*4, cy + 12 + i*2); bctx.stroke(); }
             bctx.strokeStyle = e.color || '#9be28a';
             bctx.lineWidth = 2;
-            for (let i=-1;i<=1;i++) {
-                bctx.beginPath();
-                bctx.moveTo(cx - 10 + i*6, cy - 12 + i*2);
-                bctx.lineTo(cx + 6 + i*6 + p*4, cy + 10 + i*2);
-                bctx.stroke();
-            }
+            for (let i=-1;i<=1;i++) { bctx.beginPath(); bctx.moveTo(cx - 10 + i*7, cy - 14 + i*2); bctx.lineTo(cx + 8 + i*7 + p*4, cy + 12 + i*2); bctx.stroke(); }
+            bctx.fillStyle = '#d8ffd0';
+            for (let i=-1;i<=1;i++) bctx.fillRect(cx + 7 + i*7 + p*4, cy + 10 + i*2, 2, 2);
         }
+
         bctx.restore();
     }
 
@@ -1631,28 +1912,36 @@
         const flash = fighter && fighter.flash > 0;
         const dead = fighter && fighter.hp <= 0 && !fighter.ghost;
         const dir = faceLeft ? -1 : 1;
-        const scale = 2.8;
+        let scale = 2.8;
+        if (type === 'big_zombie') scale = 3.2;
+        if (type === 'headless_rider') scale = 3.0;
         const atk = fighter ? (fighter.attackAnim || 0) : 0;
         const atkType = fighter ? fighter.attackType : null;
 
         // Unique attack lunge/pose offset per character
-        let lungeX = 0, lungeY = 0;
+        let lungeX = 0, lungeY = 0, lean = 0, squash = 1, stretch = 1;
         if (atk > 0 && !dead) {
             const p = Math.sin(atk * Math.PI); // 0..1..0
-            if (atkType === 'knight') { lungeX = p * 10; }
-            else if (atkType === 'spearman') { lungeX = p * 14; }
-            else if (atkType === 'rider') { lungeX = p * 18; lungeY = -p * 1; } // charge
-            else if (atkType === 'peasant') { lungeX = p * 9; lungeY = -p * 2; }
-            else if (atkType === 'archer') { lungeX = -p * 5; } // bow recoil
-            else if (atkType === 'crossbow') { lungeX = -p * 3; lungeY = p * 1; } // crossbow kick
-            else if (atkType === 'mage') { lungeY = -p * 4; lungeX = p * 2; } // cast lift
-            else if (atkType === 'zombie') { lungeX = p * 12; lungeY = -p * 2; }
+            if (atkType === 'knight' || atkType === 'skeleton') { lungeX = p * 12; lean = p * 0.08; }
+            else if (atkType === 'spearman') { lungeX = p * 16; lean = p * 0.06; }
+            else if (atkType === 'rider' || atkType === 'headless_rider') { lungeX = p * 22; lungeY = -p * 2; lean = p * 0.11; } // charge
+            else if (atkType === 'peasant') { lungeX = p * 10; lungeY = -p * 2; lean = p * 0.07; }
+            else if (atkType === 'archer' || atkType === 'skeleton_archer') { lungeX = -p * 6; lean = -p * 0.04; } // bow recoil
+            else if (atkType === 'crossbow') { lungeX = -p * 4; lungeY = p * 1; lean = -p * 0.03; } // crossbow kick
+            else if (atkType === 'mage') { lungeY = -p * 5; lungeX = p * 2; stretch = 1 + p*0.03; squash = 1 - p*0.02; } // cast lift
+            else if (atkType === 'zombie') { lungeX = p * 14; lungeY = -p * 3; lean = p * 0.09; }
+            else if (atkType === 'big_zombie') { lungeX = p * 16; lungeY = -p * 2; lean = p * 0.10; stretch = 1 + p*0.02; }
             else { lungeX = p * 8; }
         }
+        // Hurt reaction
+        const hurt = fighter ? (fighter.hurtAnim || 0) : 0;
+        const hurtP = Math.sin(hurt * Math.PI);
+        if (hurtP > 0 && !dead) { lungeX -= hurtP * 6; lungeY += hurtP * 1; lean -= hurtP * 0.05; }
 
         // Anchor: sprite row 30 (feet) should land on y.
         bctx.translate(x + (faceLeft ? hit : -hit) + (faceLeft ? -lungeX : lungeX), y + lungeY);
-        bctx.scale(dir * scale, scale);
+        bctx.scale(dir * scale * squash, scale * stretch);
+        if (lean) bctx.transform(1, 0, lean, 1, 0, 0);
         bctx.translate(-16, -30);
 
         const off = getSpriteCanvas(type);
@@ -1665,15 +1954,34 @@
         } else if (flash) {
             bctx.drawImage(off, 0, 0);
             bctx.globalCompositeOperation = 'source-atop';
-            bctx.fillStyle = '#ffffff';
+            bctx.fillStyle = (fighter && fighter.hurtAnim > 0.1) ? '#ffb0a0' : '#ffffff';
             bctx.globalAlpha = 0.75;
             bctx.fillRect(0, 0, 32, 32);
             bctx.globalAlpha = 1;
             bctx.globalCompositeOperation = 'source-over';
         } else {
             bctx.drawImage(off, 0, 0);
+            // extra hurt tint fade
+            if (fighter && fighter.hurtAnim > 0.15) {
+                bctx.globalCompositeOperation = 'source-atop';
+                bctx.fillStyle = '#ff8a7a';
+                bctx.globalAlpha = fighter.hurtAnim * 0.25;
+                bctx.fillRect(0, 0, 32, 32);
+                bctx.globalAlpha = 1;
+                bctx.globalCompositeOperation = 'source-over';
+            }
         }
         bctx.restore();
+
+        // ground dust on heavy attacks
+        if (atk > 0.15 && !dead) {
+            const p = Math.sin(atk * Math.PI);
+            const footX = x + (faceLeft ? 10 : -10);
+            const footY = y + 2;
+            bctx.fillStyle = 'rgba(180,160,120,' + (0.18 * p).toFixed(3) + ')';
+            bctx.fillRect(footX - 10 - p*6, footY - 2, 8, 3);
+            bctx.fillRect(footX + 4 + p*4, footY - 1, 6, 2);
+        }
 
         // small HP bar above each unit
         if (fighter && !fighter.ghost) {
