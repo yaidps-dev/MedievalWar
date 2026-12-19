@@ -920,19 +920,19 @@
 
     function makeUnit(base, side, index, total) {
         const isHero = side === 'hero';
-        const xBase = isHero ? 210 : 750;
-        const xStep = isHero ? -70 : 70;
-        const yBase = 290;
-        const yStep = 34;
-        // spread 3 units in a small formation
-        const offset = index - (total - 1) / 2;
+        // Formation: 3 units standing on the ground, staggered in depth.
+        const groundY = 332; // foot line
+        const xPositionsHero = [160, 240, 320];
+        const xPositionsZombie = [640, 720, 800];
+        const depthY = [ -18, 10, 38]; // back, mid, front
+        const i = Math.max(0, Math.min(2, index));
         return {
             ...base,
             maxHp: base.hp,
             side,
             index,
-            x: xBase + xStep * Math.abs(offset) * 0.6 + (isHero ? -index * 18 : index * 18),
-            y: yBase + offset * yStep,
+            x: isHero ? xPositionsHero[i] : xPositionsZombie[i],
+            y: groundY + depthY[i],
             flash: 0,
             hitOffset: 0,
             alive: true,
@@ -1015,7 +1015,7 @@
         defender.hp = Math.max(0, defender.hp - damage);
         defender.flash = 0.18;
         defender.hitOffset = 10;
-        b.shake = 3;
+        b.shake = 0; // disabled (no jitter)
         sfxHit();
 
         if (state.settings.showDamage) {
@@ -1109,48 +1109,81 @@
         bctx.imageSmoothingEnabled = false;
         bctx.clearRect(0, 0, w, h);
 
+        // --- Sky (medieval dusk) ---
         const sky = bctx.createLinearGradient(0, 0, 0, h);
-        sky.addColorStop(0, '#5a7390');
-        sky.addColorStop(0.55, '#8a765f');
-        sky.addColorStop(1, '#4a3a2a');
+        sky.addColorStop(0, '#2f4460');
+        sky.addColorStop(0.25, '#6a7f96');
+        sky.addColorStop(0.45, '#c89a6a');
+        sky.addColorStop(0.58, '#9a6a4a');
+        sky.addColorStop(1, '#4a3526');
         bctx.fillStyle = sky; bctx.fillRect(0, 0, w, h);
 
-        bctx.fillStyle = '#5e5a4e';
-        drawHill(0, 210, 180, 70); drawHill(140, 205, 220, 90); drawHill(320, 215, 180, 70);
-        drawHill(470, 200, 240, 100); drawHill(680, 215, 200, 80); drawHill(820, 208, 180, 85);
+        // subtle clouds
+        bctx.fillStyle = 'rgba(230,210,190,0.10)';
+        for (let i=0;i<6;i++) { const cx=60+i*170; const cy=40+(i%3)*18; bctx.fillRect(cx,cy,90,10); bctx.fillRect(cx+10,cy-6,60,6); bctx.fillRect(cx+20,cy+10,50,5); }
 
-        bctx.fillStyle = '#3f3a36';
-        bctx.fillRect(40, 150, 36, 90); bctx.fillRect(78, 165, 30, 75); bctx.fillRect(110, 155, 26, 85);
-        bctx.fillRect(36, 140, 12, 14); bctx.fillRect(60, 140, 12, 14); bctx.fillRect(110, 145, 10, 12); bctx.fillRect(126, 145, 10, 12);
+        // distant mountains
+        bctx.fillStyle = '#4a4f58';
+        drawHill(-20, 170, 260, 110); drawHill(180, 160, 300, 130); drawHill(420, 175, 260, 105); drawHill(620, 155, 320, 140); drawHill(860, 175, 220, 100);
+        bctx.fillStyle = '#5a5a5a';
+        drawHill(60, 200, 200, 80); drawHill(260, 195, 240, 95); drawHill(520, 200, 220, 85); drawHill(740, 190, 260, 100);
 
-        bctx.fillStyle = '#3a2a1f';
-        bctx.fillRect(850, 160, 12, 85); bctx.fillRect(830, 170, 20, 5); bctx.fillRect(862, 165, 24, 5);
-        bctx.fillRect(820, 158, 12, 4); bctx.fillRect(882, 152, 14, 4);
+        // --- Left castle (ally side) ---
+        drawCastle(20, 118);
+        // --- Right ruined tower (enemy side) ---
+        drawRuinedTower(820, 132);
 
-        bctx.fillStyle = '#5a4a32'; bctx.fillRect(0, 290, w, 130);
-        bctx.fillStyle = '#6a5a3a'; bctx.fillRect(0, 290, w, 8);
+        // mid-ground trees
+        drawTree(150, 250, 1.0); drawTree(410, 262, 0.9); drawTree(560, 258, 0.85); drawTree(900, 252, 1.0);
+
+        // battlefield ground
+        const groundTop = 300;
+        const dirt = bctx.createLinearGradient(0, groundTop, 0, h);
+        dirt.addColorStop(0, '#6a5a3a');
+        dirt.addColorStop(0.2, '#5a4a30');
+        dirt.addColorStop(1, '#3f3222');
+        bctx.fillStyle = dirt; bctx.fillRect(0, groundTop, w, h - groundTop);
+
+        // ground edge / path
+        bctx.fillStyle = '#7a6842'; bctx.fillRect(0, groundTop, w, 6);
+        bctx.fillStyle = '#8a7650'; bctx.fillRect(0, groundTop, w, 2);
+
+        // dirt texture
         bctx.fillStyle = '#4a3d28';
         for (let x = 0; x < w; x += 16) {
-            bctx.fillRect(x + (Math.floor(x/16)%2)*4, 306, 8, 2);
-            bctx.fillRect(x + 6, 330, 6, 2);
-            bctx.fillRect(x + 2, 362, 10, 2);
+            bctx.fillRect(x + ((Math.floor(x/16)%2)*5), groundTop + 18, 8, 2);
+            bctx.fillRect(x + 8, groundTop + 38, 6, 2);
+            bctx.fillRect(x + 2, groundTop + 64, 10, 2);
+            bctx.fillRect(x + 10, groundTop + 90, 7, 2);
         }
-        bctx.fillStyle = '#6a7a45';
-        for (let x = 10; x < w; x += 22) { bctx.fillRect(x, 286, 2, 4); bctx.fillRect(x+2, 284, 2, 6); bctx.fillRect(x+8, 287, 2, 3); }
+        // small stones
+        bctx.fillStyle = '#7a7468';
+        const stones = [[120,340,6,4],[200,372,5,3],[350,355,7,4],[480,380,6,3],[610,348,8,4],[700,375,5,3],[760,342,6,4],[860,368,7,3]];
+        for (const [sx,sy,sw,sh] of stones) { bctx.fillRect(sx,sy,sw,sh); bctx.fillStyle='#5e5a52'; bctx.fillRect(sx,sy+sh-1,sw,1); bctx.fillStyle='#7a7468'; }
+
+        // grass tufts on edge
+        bctx.fillStyle = '#5f7a3e';
+        for (let x = 6; x < w; x += 22) {
+            const gx = x, gy = groundTop - 2;
+            bctx.fillRect(gx, gy-4, 2, 6); bctx.fillRect(gx+3, gy-6, 2, 8); bctx.fillRect(gx+6, gy-3, 2, 5);
+        }
+        bctx.fillStyle = '#6f8a4a';
+        for (let x = 14; x < w; x += 34) { bctx.fillRect(x, groundTop-6, 2, 6); bctx.fillRect(x+2, groundTop-4, 2, 4); }
+
+        // battlefield divider line (subtle)
+        bctx.strokeStyle = 'rgba(0,0,0,0.15)'; bctx.lineWidth = 2;
+        bctx.beginPath(); bctx.moveTo(w/2, groundTop+8); bctx.lineTo(w/2, h-10); bctx.stroke();
 
         const b = state.battle;
         const heroes = b ? b.heroes : defaultDisplayHeroes();
         const zombies = b ? b.zombies : defaultDisplayZombies();
 
         bctx.save();
-        if (b && b.shake > 0) {
-            const sh = b.shake * 1.5;
-            bctx.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
-        }
+        // No screen shake: keeps characters stable on the ground.
 
         // draw shadows and units (back to front by y)
         const all = [...heroes.map(u => ({...u, kind:'hero'})), ...zombies.map(u => ({...u, kind:'zombie'}))].sort((a,b)=>a.y-b.y);
-        for (const u of all) drawShadow(u.x, u.y + 28, 34, 8);
+        for (const u of all) drawShadow(u.x, u.y + 2, 34, 7);
         for (const u of all) drawBattleCharacter(u.x, u.y, u.id, u.side === 'zombie', u);
 
         if (b) {
@@ -1197,6 +1230,97 @@
     function drawHill(x, y, w, h) {
         bctx.beginPath(); bctx.moveTo(x, y + h); bctx.quadraticCurveTo(x + w / 2, y - h * 0.2, x + w, y + h); bctx.closePath(); bctx.fill();
     }
+
+    function drawCastle(x, y) {
+        // stone walls
+        bctx.fillStyle = '#6a6762'; bctx.fillRect(x, y+30, 150, 110);
+        bctx.fillStyle = '#7a7772'; bctx.fillRect(x+4, y+34, 142, 102);
+        // battlements
+        bctx.fillStyle = '#6a6762';
+        for (let i=0;i<7;i++) bctx.fillRect(x + 4 + i*20, y+18, 14, 16);
+        // left tower
+        bctx.fillStyle = '#5f5c58'; bctx.fillRect(x-10, y+10, 44, 130);
+        bctx.fillStyle = '#74716c'; bctx.fillRect(x-6, y+14, 36, 122);
+        for (let i=0;i<3;i++) bctx.fillRect(x-8 + i*14, y, 10, 14);
+        // right tower
+        bctx.fillStyle = '#5f5c58'; bctx.fillRect(x+116, y+20, 40, 120);
+        bctx.fillStyle = '#74716c'; bctx.fillRect(x+120, y+24, 32, 112);
+        for (let i=0;i<3;i++) bctx.fillRect(x+118 + i*12, y+10, 9, 14);
+        // gate
+        bctx.fillStyle = '#2f241a'; bctx.fillRect(x+60, y+90, 30, 50);
+        bctx.fillStyle = '#3a2d20'; bctx.fillRect(x+62, y+92, 26, 48);
+        bctx.fillStyle = '#7a5a32'; bctx.fillRect(x+74, y+92, 2, 48);
+        bctx.fillRect(x+62, y+112, 26, 2);
+        // gate arch
+        bctx.fillStyle = '#5a4a38'; bctx.fillRect(x+58, y+86, 34, 6);
+        // windows
+        bctx.fillStyle = '#2a2420';
+        bctx.fillRect(x+18, y+60, 6, 10); bctx.fillRect(x+38, y+75, 6, 10);
+        bctx.fillRect(x+100, y+72, 6, 10); bctx.fillRect(x+8, y+40, 5, 10); bctx.fillRect(x+130, y+52, 5, 10);
+        // window glow
+        bctx.fillStyle = '#f2c86a';
+        bctx.fillRect(x+19, y+62, 4, 6); bctx.fillRect(x+9, y+42, 3, 6);
+        // roof on left tower
+        bctx.fillStyle = '#6a3a2a';
+        bctx.fillRect(x-12, y-2, 48, 4);
+        bctx.beginPath(); bctx.moveTo(x-14,y+2); bctx.lineTo(x+12,y-28); bctx.lineTo(x+38,y+2); bctx.closePath(); bctx.fill();
+        bctx.fillStyle = '#7a4634'; bctx.beginPath(); bctx.moveTo(x-6,y+2); bctx.lineTo(x+12,y-22); bctx.lineTo(x+30,y+2); bctx.closePath(); bctx.fill();
+        // flag
+        bctx.fillStyle = '#8a7a62'; bctx.fillRect(x+11, y-42, 2, 16);
+        bctx.fillStyle = '#c4442e'; bctx.fillRect(x+13, y-40, 12, 8);
+        bctx.fillRect(x+13, y-34, 8, 2);
+        // stone texture
+        bctx.fillStyle = 'rgba(0,0,0,0.12)';
+        for (let ry=0; ry<6; ry++) for (let cx2=0; cx2<8; cx2++) {
+            const ox2 = (ry%2)*10; bctx.fillRect(x + 6 + cx2*18 + ox2, y+40 + ry*16, 16, 1);
+        }
+    }
+
+    function drawRuinedTower(x, y) {
+        // main tower body
+        bctx.fillStyle = '#5a5552'; bctx.fillRect(x, y+20, 60, 150);
+        bctx.fillStyle = '#6a6562'; bctx.fillRect(x+4, y+24, 52, 142);
+        // broken top
+        bctx.fillStyle = '#5a5552';
+        bctx.fillRect(x-2, y+20, 10, 10); bctx.fillRect(x+18, y+10, 10, 14); bctx.fillRect(x+44, y+14, 12, 10);
+        bctx.fillRect(x+54, y+24, 8, 8);
+        // dark window holes
+        bctx.fillStyle = '#1f1a18';
+        bctx.fillRect(x+14, y+50, 8, 14); bctx.fillRect(x+36, y+80, 7, 12); bctx.fillRect(x+14, y+100, 8, 14);
+        // cracks
+        bctx.fillStyle = '#3a3532';
+        bctx.fillRect(x+28, y+40, 2, 30); bctx.fillRect(x+20, y+68, 8, 2); bctx.fillRect(x+40, y+110, 2, 26);
+        // rubble base
+        bctx.fillStyle = '#5a5552';
+        bctx.fillRect(x-14, y+150, 24, 20); bctx.fillRect(x+50, y+155, 28, 15); bctx.fillRect(x-6, y+162, 14, 8);
+        bctx.fillStyle = '#6a6562';
+        bctx.fillRect(x-10, y+154, 14, 10); bctx.fillRect(x+56, y+158, 16, 8);
+        // dead vine
+        bctx.fillStyle = '#3a3a28';
+        bctx.fillRect(x+52, y+60, 2, 50); bctx.fillRect(x+48, y+75, 4, 2); bctx.fillRect(x+54, y+92, 4, 2);
+        // eerie glow
+        bctx.fillStyle = 'rgba(140, 220, 120, 0.12)';
+        bctx.fillRect(x+12, y+98, 12, 18);
+    }
+
+    function drawTree(x, y, scale) {
+        const s = scale;
+        // trunk
+        bctx.fillStyle = '#5a3f28';
+        bctx.fillRect(x, y, Math.round(8*s), Math.round(36*s));
+        bctx.fillStyle = '#7a5a3a';
+        bctx.fillRect(x+1, y+2, Math.round(3*s), Math.round(30*s));
+        // canopy (pixel clusters)
+        bctx.fillStyle = '#3f5a2a';
+        bctx.fillRect(x - Math.round(14*s), y - Math.round(10*s), Math.round(36*s), Math.round(16*s));
+        bctx.fillRect(x - Math.round(8*s), y - Math.round(22*s), Math.round(24*s), Math.round(14*s));
+        bctx.fillRect(x - Math.round(2*s), y - Math.round(30*s), Math.round(12*s), Math.round(10*s));
+        bctx.fillStyle = '#587a38';
+        bctx.fillRect(x - Math.round(10*s), y - Math.round(8*s), Math.round(14*s), Math.round(10*s));
+        bctx.fillRect(x - Math.round(4*s), y - Math.round(20*s), Math.round(10*s), Math.round(10*s));
+        bctx.fillStyle = '#2f4520';
+        bctx.fillRect(x + Math.round(8*s), y - Math.round(4*s), Math.round(10*s), Math.round(10*s));
+    }
     function drawShadow(cx, cy, rx, ry) {
         bctx.fillStyle = 'rgba(0,0,0,0.28)';
         bctx.beginPath(); bctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); bctx.fill();
@@ -1204,32 +1328,33 @@
 
     function drawBattleCharacter(x, y, type, faceLeft, fighter) {
         bctx.save();
-        const bob = Math.sin(performance.now() / 220 + x + y) * 2;
+        // No bobbing: characters stand firmly on the ground.
         const hit = fighter ? (fighter.hitOffset || 0) : 0;
         const flash = fighter && fighter.flash > 0;
         const dead = fighter && fighter.hp <= 0 && !fighter.ghost;
         const dir = faceLeft ? -1 : 1;
+        const scale = 2.8;
 
-        bctx.translate(x + (faceLeft ? hit : -hit), y + bob);
-        bctx.scale(dir * 2.8, 2.8);
-        bctx.translate(-16, -28);
+        // Anchor: sprite row 30 (feet) should land on y.
+        bctx.translate(x + (faceLeft ? hit : -hit), y);
+        bctx.scale(dir * scale, scale);
+        bctx.translate(-16, -30);
 
         const off = getSpriteCanvas(type);
         if (dead) {
-            bctx.globalAlpha = 0.25;
+            bctx.globalAlpha = 0.30;
             bctx.drawImage(off, 0, 0);
             bctx.globalAlpha = 1;
-            // X mark
-            bctx.strokeStyle = '#d45'; bctx.lineWidth = 2;
-            bctx.beginPath(); bctx.moveTo(10,10); bctx.lineTo(22,22); bctx.moveTo(22,10); bctx.lineTo(10,22); bctx.stroke();
+            bctx.strokeStyle = '#c44a3a'; bctx.lineWidth = 1.5;
+            bctx.beginPath(); bctx.moveTo(11,11); bctx.lineTo(21,21); bctx.moveTo(21,11); bctx.lineTo(11,21); bctx.stroke();
         } else if (flash) {
-            bctx.globalAlpha = 0.9;
             bctx.drawImage(off, 0, 0);
             bctx.globalCompositeOperation = 'source-atop';
             bctx.fillStyle = '#ffffff';
+            bctx.globalAlpha = 0.75;
             bctx.fillRect(0, 0, 32, 32);
-            bctx.globalCompositeOperation = 'source-over';
             bctx.globalAlpha = 1;
+            bctx.globalCompositeOperation = 'source-over';
         } else {
             bctx.drawImage(off, 0, 0);
         }
@@ -1238,12 +1363,13 @@
         // small HP bar above each unit
         if (fighter && !fighter.ghost) {
             const bw = 54, bh = 6;
-            const bx = x - bw/2, by = y - 70;
-            bctx.fillStyle = 'rgba(0,0,0,0.6)'; bctx.fillRect(bx-1, by-1, bw+2, bh+2);
+            const bx = x - bw/2, by = y - 92;
+            bctx.fillStyle = 'rgba(0,0,0,0.65)'; bctx.fillRect(bx-1, by-1, bw+2, bh+2);
             bctx.fillStyle = '#3a1a1a'; bctx.fillRect(bx, by, bw, bh);
             const ratio = Math.max(0, fighter.hp / fighter.maxHp);
             bctx.fillStyle = fighter.side === 'hero' ? '#5fc0ff' : '#86d06a';
             bctx.fillRect(bx, by, bw * ratio, bh);
+            bctx.strokeStyle = 'rgba(255,230,170,0.35)'; bctx.lineWidth = 1; bctx.strokeRect(bx-1, by-1, bw+2, bh+2);
             bctx.fillStyle = '#f3e6c0'; bctx.font = '9px "Courier New", monospace'; bctx.textAlign = 'center';
             bctx.fillText(`${Math.max(0,fighter.hp)}`, x, by - 2);
         }
