@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Средневековая война</title>
+<style>
+    :root {
+        --bg: #1a1410;
+        --panel: #2b2218;
+        --panel2: #3a2d1f;
+        --line: #7a5a32;
+        --line2: #c89b52;
+        --text: #f3e3b2;
+        --muted: #c9b07a;
+        --gold: #f2c14e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+        background: radial-gradient(circle at 50% 0%, #3a2a18 0%, #1a1410 55%, #110d0a 100%);
+        color: var(--text);
+        font-family: "Courier New", Courier, monospace;
+        overflow: hidden;
+        image-rendering: pixelated;
+    }
+    .pixel-box {
+        background: var(--panel);
+        border: 4px solid var(--line);
+        box-shadow:
+            inset 0 0 0 2px #1a120b,
+            inset 0 0 0 4px #4a3721,
+            0 4px 0 #0e0a07;
+    }
+    .pixel-title {
+        font-size: 13px;
+        letter-spacing: 2px;
+        color: var(--gold);
+        text-transform: uppercase;
+        text-shadow: 2px 2px 0 #000;
+        margin-bottom: 8px;
+    }
+    button {
+        font-family: "Courier New", Courier, monospace;
+        cursor: pointer;
+        color: #f8e7b8;
+        background: #5a3f22;
+        border: 3px solid #c89b52;
+        box-shadow: inset 0 0 0 2px #2a1b0f, 0 4px 0 #120d08;
+        padding: 10px 14px;
+        font-size: 13px;
+        font-weight: bold;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        text-shadow: 1px 1px 0 #000;
+    }
+    button:hover { background: #6d4c29; transform: translateY(-1px); }
+    button:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px #2a1b0f, 0 2px 0 #120d08; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; filter: grayscale(0.5); }
+    button.primary { background: #7a4a1e; border-color: #f0c46a; font-size: 15px; padding: 12px 16px; }
+
+    /* ===== LAYOUT: left vertical strip + right side ===== */
+    #app {
+        height: 100vh;
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 10px;
+        display: grid;
+        grid-template-columns: 320px 1fr;
+        gap: 10px;
+        min-height: 640px;
+    }
+    #left {
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-height: 0;
+        overflow: auto;
+    }
+    #right {
+        display: grid;
+        grid-template-rows: 1fr 220px;
+        gap: 10px;
+        min-height: 0;
+    }
+
+    /* ===== LEFT: SELECTION STRIP ===== */
+    .game-title {
+        font-size: 24px;
+        line-height: 1.1;
+        color: #f7d36a;
+        text-shadow: 3px 3px 0 #000, 0 0 18px rgba(242,193,78,0.25);
+        letter-spacing: 1px;
+    }
+    .game-sub { font-size: 11px; color: var(--muted); line-height: 1.5; }
+    .attempts { font-size: 14px; color: #f3e3b2; }
+    .attempts b { color: var(--gold); font-size: 20px; }
+    .hint-small { font-size: 11px; color: #b79a67; line-height: 1.5; }
+
+    .slot-machine {
+        display: flex;
+        align-items: stretch;
+        justify-content: center;
+        gap: 6px;
+        padding: 10px;
+        background: #1a120c;
+        border: 4px solid #8a6435;
+        box-shadow: inset 0 0 0 2px #d4a85a, inset 0 0 0 6px #3a2714, 0 6px 0 #0b0805;
+        position: relative;
+    }
+    .slot-machine::before {
+        content: '';
+        position: absolute;
+        left: 10px; right: 10px;
+        top: calc(10px + 68px);
+        height: 68px;
+        border-top: 2px solid rgba(240,196,106,0.35);
+        border-bottom: 2px solid rgba(240,196,106,0.35);
+        background: rgba(255,220,120,0.04);
+        pointer-events: none;
+        z-index: 2;
+    }
+    .reel-col {
+        width: 84px;
+        background: linear-gradient(180deg, #2a2118 0%, #3d3022 20%, #4a3a28 50%, #3d3022 80%, #2a2118 100%);
+        border: 3px solid #6f5330;
+        box-shadow: inset 0 0 0 2px #c9a05a, inset 0 14px 14px rgba(0,0,0,0.35), inset 0 -14px 14px rgba(0,0,0,0.35);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        position: relative;
+        z-index: 1;
+    }
+    .reel-cell {
+        height: 68px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        border-bottom: 2px solid rgba(120,90,50,0.45);
+        position: relative;
+        padding: 2px;
+    }
+    .reel-cell:last-child { border-bottom: none; }
+    .reel-cell.win { background: rgba(120,255,140,0.20); box-shadow: inset 0 0 0 2px rgba(120,255,140,0.55); }
+    .reel-col.spinning .reel-cell .reel-inner { animation: reelBlur 0.12s linear infinite; }
+    @keyframes reelBlur {
+        0% { transform: translateY(-4px); filter: blur(0.5px); }
+        50% { transform: translateY(4px); filter: blur(1px); }
+        100% { transform: translateY(-4px); filter: blur(0.5px); }
+    }
+    .reel-inner { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; height: 100%; }
+    .reel-canvas { width: 40px; height: 40px; image-rendering: pixelated; image-rendering: crisp-edges; flex: 0 0 auto; }
+    .reel-name { font-size: 9px; color: #f6e2a5; text-shadow: 1px 1px 0 #000; text-align: center; min-height: 12px; padding: 0 2px; line-height: 1.1; white-space: nowrap; overflow: hidden; max-width: 100%; }
+    .slot-controls { display: flex; }
+    .slot-controls button { width: 100%; }
+    .slot-message { min-height: 36px; font-size: 12px; color: #ffd97a; text-shadow: 1px 1px 0 #000; text-align: center; line-height: 1.4; }
+
+    .team-slots { display: flex; flex-direction: column; gap: 6px; }
+    .team-slot {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: #1d1711;
+        border: 3px solid #6e5432;
+        box-shadow: inset 0 0 0 2px #3a2a18;
+        padding: 6px 8px;
+        min-height: 56px;
+    }
+    .team-slot.active { border-color: #f0c46a; box-shadow: inset 0 0 0 2px #6a4e22, 0 0 10px rgba(240,196,106,0.15); }
+    .team-slot.filled { border-color: #7a9a5a; }
+    .team-portrait { width: 40px; height: 40px; background: #2a2118; border: 2px solid #8a6a3f; image-rendering: pixelated; flex: 0 0 auto; }
+    .team-name { font-size: 13px; color: #ffe08a; text-shadow: 1px 1px 0 #000; }
+    .team-stats { font-size: 11px; color: #d8c89a; margin-top: 2px; }
+    .team-stats .hp { color: #ff8f8f; }
+    .team-stats .dmg { color: #ffd27a; }
+    .team-empty { font-size: 12px; color: #8a7a5a; }
+
+    /* ===== RIGHT: BATTLE ===== */
+    #middle { padding: 8px; min-height: 0; display: flex; flex-direction: column; }
+    .battle-header { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; padding: 0 4px 6px 4px; }
+    .battle-title { font-size: 14px; color: #f0c96a; letter-spacing: 2px; text-transform: uppercase; text-shadow: 2px 2px 0 #000; }
+    .battle-round { font-size: 12px; color: #d7c08a; }
+    .battle-wrap { flex: 1; min-height: 0; border: 4px solid #5f4729; box-shadow: inset 0 0 0 2px #1a120b; background: #000; position: relative; }
+    #battleCanvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+    .battle-log {
+        position: absolute; left: 10px; bottom: 10px; max-width: min(560px, 70%);
+        font-size: 12px; color: #f3e3b2; text-shadow: 1px 1px 0 #000;
+        background: rgba(20, 14, 9, 0.75); border: 2px solid rgba(140, 104, 58, 0.8);
+        padding: 6px 8px; line-height: 1.5; pointer-events: none;
+    }
+
+    /* ===== BOTTOM: MENU / SHOP / SETTINGS ===== */
+    #bottom { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 10px; padding: 10px; min-height: 0; }
+    .bottom-panel {
+        background: #1d1711; border: 3px solid #6e5432; box-shadow: inset 0 0 0 2px #3a2a18;
+        padding: 10px; min-width: 0; overflow: auto;
+    }
+    .menu-buttons { display: flex; flex-direction: column; gap: 8px; }
+    .menu-buttons button { width: 100%; text-align: left; padding: 10px 12px; font-size: 13px; }
+    .shop-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed #5a452a; font-size: 12px; }
+    .shop-row:last-child { border-bottom: none; }
+    .shop-item { color: #ecdcae; line-height: 1.4; }
+    .shop-item small { color: #b89a67; display: block; margin-top: 2px; }
+    .shop-buy { padding: 6px 10px; font-size: 12px; white-space: nowrap; }
+    .gold-display { font-size: 14px; color: #ffd86a; margin-bottom: 8px; text-shadow: 1px 1px 0 #000; }
+    .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px dashed #5a452a; font-size: 12px; color: #ecdcae; }
+    .setting-row:last-child { border-bottom: none; }
+    .toggle { min-width: 72px; padding: 6px 10px; font-size: 12px; }
+    .range-wrap { display: flex; align-items: center; gap: 8px; }
+    input[type="range"] { width: 110px; accent-color: #e0b35a; }
+    .speed-label { color: #ffd86a; min-width: 28px; text-align: right; }
+
+    @media (max-width: 1100px) {
+        body { overflow: auto; }
+        #app { grid-template-columns: 1fr; grid-template-rows: auto minmax(320px, 1fr) auto; height: auto; min-height: 100vh; }
+        #right { grid-template-rows: minmax(320px, 48vh) auto; }
+        #bottom { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 700px) {
+        .reel-col { width: 72px; }
+        .reel-cell { height: 60px; }
+        .reel-canvas { width: 34px; height: 34px; }
+        .game-title { font-size: 20px; }
+    }
+</style>
+</head>
+<body>
+<div id="app">
+    <!-- LEFT: VERTICAL SELECTION STRIP -->
+    <aside id="left" class="pixel-box">
+        <div class="game-title">Средневековая<br>война</div>
+        <div class="game-sub">Собери отряд из 3 героев. Крути автомат: 3 одинаковых в ряд — герой в отряд. Нет попыток — пустые слоты займут крестьяне.</div>
+        <div class="attempts">Попытки: <b id="attemptsVal">5</b> / <span id="attemptsMax">5</span></div>
+
+        <div class="pixel-title" style="margin-bottom:0;">Автомат</div>
+        <div class="slot-machine" aria-label="Игровой автомат">
+            <div class="reel-col" id="reelCol0">
+                <div class="reel-cell" id="cell-0-0"><div class="reel-inner"><canvas class="reel-canvas" id="reelCanvas-0-0" width="32" height="32"></canvas><div class="reel-name" id="reelName-0-0">?</div></div></div>
+                <div class="reel-cell mid" id="cell-0-1"><div class="reel-inner"><canvas class="reel-canvas" id="reelCanvas-0-1" width="32" height="32"></canvas><div class="reel-name" id="reelName-0-1">?</div></div></div>
+                <div class="reel-cell" id="cell-0-2"><div class="reel-inner"><canvas class="reel-canvas" id="reelCanvas-0-2" width="32" height="32"></canvas><div class="reel-name" id="reelName-0-2">?</div></div></div>
+            </div>
+            <div class="reel-col" id="reelCol1">
+                <div class="reel-cell" id="cell-1-0"><div class="reel-inner"><canvas class="reel-canvas" id="reelCanvas-1-0" width="32" height="32"></canvas><div class="reel-name" id="reelName-1-0">?</div></div></div>
+                <div class="reel-cell mid" id="cell-1-1"><div class="reel-inner"><canvas class="reel-canvas" id="reelCanvas-1-1" width="32" height="32"></canvas><div class="reel-name" id="reelName-1-1">?</div></div></div>
+                <div class="reel-cell" id="cell-1-2"><div class="reel-inner"><canvas class="reel-canvas" id="reelCanvas-1-2" width="32" height="32"></canvas><div class="reel-name" id="reelName-1-2">?</div></div></div>
+            </div>
+            <div class="reel-col" id="reelCol2">
+                <div class="reel-cell" id="cell-2-0"><div class="reel-inner"><canvas class="reel-canvas" id="reelCanvas-2-0" width="32" height="32"></canvas><div class="reel-name" id="reelName-2-0">?</div></div></div>
+                <div class="reel-cell mid" id="cell-2-1"><div class="reel-inner"><canvas class="reel-canvas" id="reelCanvas-2-1" width="32" height="32"></canvas><div class="reel-name" id="reelName-2-1">?</div></div></div>
+                <div class="reel-cell" id="cell-2-2"><div class="reel-inner"><canvas class="reel-canvas" id="reelCanvas-2-2" width="32" height="32"></canvas><div class="reel-name" id="reelName-2-2">?</div></div></div>
+            </div>
+        </div>
+        <div class="slot-controls"><button id="spinBtn" class="primary" type="button">Крутить!</button></div>
+        <div class="slot-message" id="slotMessage">Нажми «Крутить!», чтобы набрать отряд.</div>
+
+        <div class="pixel-title" style="margin-bottom:0;">Твой отряд (3)</div>
+        <div class="team-slots" id="teamSlots">
+            <div class="team-slot active" id="teamSlot0">
+                <canvas class="team-portrait" id="teamPortrait0" width="32" height="32"></canvas>
+                <div class="team-info"><div class="team-empty" id="teamText0">Слот 1 — пусто</div></div>
+            </div>
+            <div class="team-slot" id="teamSlot1">
+                <canvas class="team-portrait" id="teamPortrait1" width="32" height="32"></canvas>
+                <div class="team-info"><div class="team-empty" id="teamText1">Слот 2 — пусто</div></div>
+            </div>
+            <div class="team-slot" id="teamSlot2">
+                <canvas class="team-portrait" id="teamPortrait2" width="32" height="32"></canvas>
+                <div class="team-info"><div class="team-empty" id="teamText2">Слот 3 — пусто</div></div>
+            </div>
+        </div>
+        <div class="hint-small">За победу над зомби получаешь золото. В магазине можно купить усиления на следующий раунд.</div>
+    </aside>
+
+    <!-- RIGHT: BATTLE + BOTTOM PANELS -->
+    <div id="right">
+        <section id="middle" class="pixel-box">
+            <div class="battle-header">
+                <div class="battle-title">Поле боя</div>
+                <div class="battle-round" id="roundInfo">Раунд 1 · Побед: 0 · Золото: 0</div>
+            </div>
+            <div class="battle-wrap">
+                <canvas id="battleCanvas" width="960" height="420"></canvas>
+                <div class="battle-log" id="battleLog">Добро пожаловать! Собери отряд из 3 героев слева.</div>
+            </div>
+        </section>
+
+        <section id="bottom" class="pixel-box">
+            <div class="bottom-panel">
+                <div class="pixel-title">Меню</div>
+                <div class="menu-buttons">
+                    <button id="newRoundBtn" type="button">Новый раунд</button>
+                    <button id="resetBtn" type="button">Сбросить игру</button>
+                    <button id="helpBtn" type="button">Как играть</button>
+                </div>
+            </div>
+            <div class="bottom-panel">
+                <div class="pixel-title">Магазин</div>
+                <div class="gold-display">Золото: <span id="goldVal">0</span></div>
+                <div class="shop-row">
+                    <div class="shop-item">Зелье лечения<small>+15 HP каждому герою в след. бою</small></div>
+                    <button class="shop-buy" id="buyPotion" type="button">10 зол.</button>
+                </div>
+                <div class="shop-row">
+                    <div class="shop-item">Точильный камень<small>+3 к урону каждому в след. бою</small></div>
+                    <button class="shop-buy" id="buyWhetstone" type="button">12 зол.</button>
+                </div>
+                <div class="shop-row">
+                    <div class="shop-item">Амулет удачи<small>+1 попытка в автомате (след. раунд)</small></div>
+                    <button class="shop-buy" id="buyCharm" type="button">15 зол.</button>
+                </div>
+            </div>
+            <div class="bottom-panel">
+                <div class="pixel-title">Настройки</div>
+                <div class="setting-row">
+                    <span>Звук</span>
+                    <button class="toggle" id="soundToggle" type="button">Вкл</button>
+                </div>
+                <div class="setting-row">
+                    <span>Скорость боя</span>
+                    <div class="range-wrap">
+                        <input id="speedRange" type="range" min="0.5" max="2" step="0.5" value="1">
+                        <span class="speed-label" id="speedLabel">1x</span>
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <span>Показывать урон</span>
+                    <button class="toggle" id="dmgToggle" type="button">Вкл</button>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+
+<script>
+(() => {
+    'use strict';
+
+    // -------------------------------------------------------------
+    // DATA
+    // -------------------------------------------------------------
+    const HEROES = [
+        { id: 'mage',      name: 'Маг',         hp: 90, dmg: 26, color: '#7b6cff', accent: '#c9b8ff', weapon: 'staff' },
+        { id: 'knight',    name: 'Рыцарь',      hp: 50, dmg: 15, color: '#9aa3ad', accent: '#d7dde3', weapon: 'sword' },
+        { id: 'rider',     name: 'Всадник',     hp: 60, dmg: 17, color: '#8b6a4a', accent: '#d8b98c', weapon: 'spear' },
+        { id: 'spearman',  name: 'Копейщик',    hp: 30, dmg: 15, color: '#6e8b5a', accent: '#b8d89a', weapon: 'pike' },
+        { id: 'crossbow',  name: 'Арбалетчик',  hp: 46, dmg: 20, color: '#a07a52', accent: '#e2c08a', weapon: 'crossbow' },
+        { id: 'archer',    name: 'Лучник',      hp: 15, dmg: 10, color: '#5f8f5a', accent: '#bfe0a8', weapon: 'bow' },
+    ];
+    const PEASANT = { id: 'peasant', name: 'Крестьянин', hp: 10, dmg: 5,  color: '#8a7a5a', accent: '#d8c9a0', weapon: 'pitchfork' };
+    const ZOMBIE  = { id: 'zombie',  name: 'Зомби',      hp: 100, dmg: 5, color: '#6f8a5f', accent: '#a7c79a', weapon: 'claws' };
+
+    // -------------------------------------------------------------
+    // STATE
+    // -------------------------------------------------------------
+    const state = {
+        round: 1,
+        wins: 0,
+        gold: 0,
+        attemptsMax: 5,
+        attemptsLeft: 5,
+        spinning: false,
+        team: [null, null, null], // chosen heroes
+        battle: null,
+        settings: { sound: true, speed: 1, showDamage: true },
+        nextBuffs: { hp: 0, dmg: 0, extraAttempt: 0 },
+    };
+
+    // -------------------------------------------------------------
+    // DOM
+    // -------------------------------------------------------------
+    const attemptsVal = document.getElementById('attemptsVal');
+    const attemptsMaxEl = document.getElementById('attemptsMax');
+    const spinBtn = document.getElementById('spinBtn');
+    const slotMessage = document.getElementById('slotMessage');
+    const battleLogEl = document.getElementById('battleLog');
+    const roundInfo = document.getElementById('roundInfo');
+    const goldVal = document.getElementById('goldVal');
+
+    const reelCols = [0,1,2].map(c => ({
+        root: document.getElementById('reelCol' + c),
+    }));
+    // reelCells[col][row]  (row: 0=top,1=mid,2=bottom)
+    const reelCells = [0,1,2].map(c => [0,1,2].map(r => {
+        const canvas = document.getElementById(`reelCanvas-${c}-${r}`);
+        return {
+            cellEl: document.getElementById(`cell-${c}-${r}`),
+            canvas,
+            name: document.getElementById(`reelName-${c}-${r}`),
+            ctx: canvas.getContext('2d'),
+            value: null,
+        };
+    }));
+    const teamUi = [0,1,2].map(i => ({
+        slot: document.getElementById('teamSlot' + i),
+        canvas: document.getElementById('teamPortrait' + i),
+        ctx: document.getElementById('teamPortrait' + i).getContext('2d'),
+        text: document.getElementById('teamText' + i),
+    }));
+
+    const battleCanvas = document.getElementById('battleCanvas');
+    const bctx = battleCanvas.getContext('2d');
+    bctx.imageSmoothingEnabled = false;
+
+    // -------------------------------------------------------------
+    // AUDIO
+    // -------------------------------------------------------------
+    let audioCtx = null;
+    function ensureAudio() {
+        if (!state.settings.sound) return null;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        return audioCtx;
+    }
+    function beep(freq, dur, type, vol, slideTo) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type || 'square';
+        osc.frequency.setValueAtTime(freq, t);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), t + dur);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(vol || 0.04, t + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+    }
+    function sfxSpin() { beep(220, 0.06, 'square', 0.03, 180); }
+    function sfxStop() { beep(440, 0.07, 'square', 0.035); }
+    function sfxWin() { beep(523, 0.08, 'square', 0.04); setTimeout(() => beep(784, 0.12, 'square', 0.04), 90); }
+    function sfxLose() { beep(180, 0.18, 'sawtooth', 0.04, 80); }
+    function sfxHit() { beep(120, 0.08, 'square', 0.05, 70); }
+    function sfxBuy() { beep(660, 0.06, 'square', 0.04); setTimeout(() => beep(880, 0.08, 'square', 0.04), 60); }
+
+    // -------------------------------------------------------------
+    // PIXEL SPRITES
+    // -------------------------------------------------------------
+    function clearCanvas(ctx, w, h) { ctx.clearRect(0, 0, w, h); }
+    function rect(ctx, x, y, w, h, color) { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); }
+
+    function drawCharacter(canvas, ctx, type) {
+        const w = canvas.width, h = canvas.height;
+        clearCanvas(ctx, w, h);
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        const ox = Math.floor((w - 32) / 2);
+        const oy = Math.floor((h - 32) / 2);
+        ctx.translate(ox, oy);
+        const outline = '#1a120d';
+        const skin = '#f1c89a';
+        const skin2 = '#d9a97a';
+        function R(x,y,w,h,c){ rect(ctx,x,y,w,h,c); }
+
+        R(9, 29, 14, 2, 'rgba(0,0,0,0.35)');
+
+        if (type === 'peasant') {
+            R(11,5,10,2,'#7a5a3a'); R(10,7,12,2,'#8b6a46');
+            R(13,9,6,5,skin); R(13,13,6,1,skin2);
+            R(14,10,1,1,outline); R(17,10,1,1,outline); R(15,12,2,1,'#a86a5a');
+            R(12,14,8,7,'#8a744f'); R(12,14,8,1,'#6f5c3f');
+            R(11,15,2,5,'#7d6848'); R(19,15,2,5,'#7d6848');
+            R(12,19,8,1,'#5a3f28');
+            R(13,21,2,6,'#6a5a42'); R(17,21,2,6,'#6a5a42');
+            R(12,27,3,2,'#4a3524'); R(17,27,3,2,'#4a3524');
+            R(22,8,1,18,'#8b6a42'); R(20,8,1,3,'#b8b8b8'); R(22,7,1,2,'#b8b8b8'); R(24,8,1,3,'#b8b8b8');
+        } else if (type === 'mage') {
+            R(15,2,2,2,'#5a4ac8'); R(14,4,4,2,'#5a4ac8'); R(13,6,6,2,'#6a5ad8'); R(11,8,10,2,'#4f42b8');
+            R(13,10,6,5,skin); R(14,11,1,1,outline); R(17,11,1,1,outline); R(14,14,4,1,'#8a6a8a');
+            R(11,15,10,10,'#4a3aa8'); R(10,17,12,8,'#5a48c0'); R(15,15,2,10,'#3a2a88');
+            R(9,17,2,5,'#4a3aa8'); R(21,17,2,5,'#4a3aa8');
+            R(23,7,1,20,'#8b6a42'); R(22,5,3,3,'#7fe0ff'); R(23,6,1,1,'#ffffff');
+            R(12,25,3,2,'#3a2a5a'); R(17,25,3,2,'#3a2a5a');
+        } else if (type === 'knight') {
+            R(12,5,8,4,'#aab3bd'); R(11,9,10,3,'#9aa3ad'); R(13,10,6,1,'#2a2a2a'); R(15,7,2,1,'#d8dde3');
+            R(14,12,4,2,'#8a8f96');
+            R(10,14,12,8,'#98a2ad'); R(12,14,8,8,'#b3bcc6'); R(14,16,4,3,'#7f8892');
+            R(8,14,2,3,'#8f99a3'); R(22,14,2,3,'#8f99a3');
+            R(23,8,1,14,'#d8dde3'); R(22,21,3,1,'#c89b52'); R(23,22,1,3,'#7a5a3a');
+            R(12,22,3,5,'#7f8892'); R(17,22,3,5,'#7f8892');
+            R(11,27,4,2,'#6b737d'); R(17,27,4,2,'#6b737d');
+        } else if (type === 'rider') {
+            R(12,4,8,3,'#8d6a4a'); R(11,7,10,3,'#a07a56'); R(13,8,6,1,'#2a2a2a'); R(15,5,1,2,'#d8b98c');
+            R(11,10,10,6,'#7a5a3f'); R(13,11,6,4,'#9a7654'); R(11,15,10,1,'#5a3a22');
+            R(6,18,20,5,'#7a583d'); R(4,17,4,4,'#6a4a32'); R(4,16,2,1,'#6a4a32'); R(7,19,1,1,outline); R(24,20,2,2,'#5a4028');
+            R(9,23,2,5,'#5a4028'); R(13,23,2,5,'#5a4028'); R(18,23,2,5,'#5a4028'); R(22,23,2,5,'#5a4028');
+            R(25,3,1,22,'#9a7a52'); R(24,2,3,2,'#cfd6dd');
+        } else if (type === 'spearman') {
+            R(12,6,8,2,'#6e8b5a'); R(11,8,10,2,'#7ea068');
+            R(13,10,6,5,skin); R(14,11,1,1,outline); R(17,11,1,1,outline);
+            R(11,15,10,7,'#6b8458'); R(13,16,6,5,'#83a06c'); R(11,20,10,1,'#5a4a32');
+            R(13,22,2,5,'#6a5f48'); R(17,22,2,5,'#6a5f48');
+            R(12,27,3,2,'#4a3f2f'); R(17,27,3,2,'#4a3f2f');
+            R(23,4,1,24,'#9a7a52'); R(22,2,3,3,'#d4dbe2');
+            R(7,16,4,6,'#8a6a42'); R(8,17,2,4,'#b08a58');
+        } else if (type === 'crossbow') {
+            R(12,6,8,3,'#7a5a3e'); R(11,9,10,3,'#8b6848'); R(13,10,6,2,'#2a2a2a');
+            R(14,12,4,2,skin);
+            R(11,14,10,8,'#7a6046'); R(13,15,6,5,'#967554'); R(11,20,10,1,'#4f3a28');
+            R(13,22,2,5,'#5f4f3c'); R(17,22,2,5,'#5f4f3c');
+            R(12,27,3,2,'#3f3024'); R(17,27,3,2,'#3f3024');
+            R(20,14,8,1,'#8a6a42'); R(23,12,1,5,'#8a6a42'); R(20,13,1,1,'#b8b8b8'); R(27,13,1,1,'#b8b8b8'); R(24,14,2,2,'#6a5038');
+        } else if (type === 'archer') {
+            R(12,6,8,3,'#5f8a58'); R(11,9,10,2,'#74a06a');
+            R(13,11,6,4,skin); R(14,12,1,1,outline); R(17,12,1,1,outline);
+            R(11,15,10,7,'#5f8358'); R(13,16,6,4,'#7ba071'); R(11,20,10,1,'#4e3f2c');
+            R(13,22,2,5,'#5f5a42'); R(17,22,2,5,'#5f5a42');
+            R(12,27,3,2,'#4a3f2f'); R(17,27,3,2,'#4a3f2f');
+            R(23,8,1,2,'#a07a50'); R(24,10,1,3,'#a07a50'); R(25,13,1,4,'#a07a50'); R(24,17,1,3,'#a07a50'); R(23,20,1,2,'#a07a50');
+            R(23,10,1,10,'#d8d8d8'); R(18,14,6,1,'#c8b07a'); R(17,14,1,1,'#d8dde3');
+        } else if (type === 'zombie') {
+            R(12,7,8,7,'#7f9a6f'); R(12,7,8,1,'#6f8a5f');
+            R(14,10,1,1,'#d44'); R(17,10,1,1,'#d44'); R(15,12,2,1,'#3f5a35');
+            R(11,9,1,3,'#6f8a5f'); R(20,8,1,2,'#6f8a5f');
+            R(11,14,10,8,'#5f6f7a'); R(13,16,2,2,'#6f8a5f'); R(18,18,2,2,'#6f8a5f'); R(11,20,10,2,'#4f5e68');
+            R(7,15,4,2,'#7f9a6f'); R(21,15,4,2,'#7f9a6f'); R(6,15,1,1,'#6f8a5f'); R(25,15,1,1,'#6f8a5f');
+            R(12,22,3,5,'#4f5a64'); R(17,22,3,5,'#4f5a64');
+            R(11,27,4,2,'#3f3a32'); R(17,27,4,2,'#3f3a32'); R(14,17,1,1,'#8a3a3a');
+        } else {
+            R(12,10,8,8,'#555'); R(14,12,4,4,'#888');
+        }
+        ctx.restore();
+    }
+
+    function drawPortraitTo(canvasEl, ctx, heroId) {
+        drawCharacter(canvasEl, ctx, heroId);
+    }
+    function renderCell(col, row, hero) {
+        const cell = reelCells[col][row];
+        cell.value = hero;
+        drawCharacter(cell.canvas, cell.ctx, hero ? hero.id : null);
+        cell.name.textContent = hero ? hero.name : '?';
+    }
+    function renderColumn(col, heroes3) {
+        for (let r = 0; r < 3; r++) renderCell(col, r, heroes3[r]);
+    }
+    function randomColumn() { return [randomHero(), randomHero(), randomHero()]; }
+    function clearWinMarks() {
+        for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) reelCells[c][r].cellEl.classList.remove('win');
+    }
+    function markWinRow(row) {
+        for (let c = 0; c < 3; c++) reelCells[c][row].cellEl.classList.add('win');
+    }
+    function initReels() {
+        clearWinMarks();
+        for (let c = 0; c < 3; c++) renderColumn(c, [HEROES[(c+2)%HEROES.length], HEROES[c%HEROES.length], HEROES[(c+4)%HEROES.length]]);
+    }
+
+    // -------------------------------------------------------------
+    // TEAM / SLOT UI
+    // -------------------------------------------------------------
+    function teamSize() { return state.team.filter(Boolean).length; }
+    function nextEmptyTeamSlot() { return state.team.findIndex(v => !v); }
+
+    function renderTeam() {
+        for (let i = 0; i < 3; i++) {
+            const hero = state.team[i];
+            const ui = teamUi[i];
+            ui.slot.classList.toggle('filled', !!hero);
+            ui.slot.classList.toggle('active', !hero && nextEmptyTeamSlot() === i && !state.battle && !state.spinning);
+            if (hero) {
+                drawPortraitTo(ui.canvas, ui.ctx, hero.id);
+                ui.text.innerHTML = `<div class="team-name">${hero.name}</div><div class="team-stats"><span class="hp">HP ${hero.hp}</span> · <span class="dmg">урон ${hero.dmg}</span></div>`;
+            } else {
+                clearCanvas(ui.ctx, ui.canvas.width, ui.canvas.height);
+                ui.text.innerHTML = `<div class="team-empty">Слот ${i + 1} — пусто</div>`;
+            }
+        }
+    }
+
+    // -------------------------------------------------------------
+    // SLOT MACHINE
+    // -------------------------------------------------------------
+    function randomHero() { return HEROES[Math.floor(Math.random() * HEROES.length)]; }
+    function setSlotMessage(msg, color) { slotMessage.textContent = msg; slotMessage.style.color = color || '#ffd97a'; }
+    function updateHud() {
+        attemptsVal.textContent = state.attemptsLeft;
+        attemptsMaxEl.textContent = state.attemptsMax;
+        roundInfo.textContent = `Раунд ${state.round} · Побед: ${state.wins} · Золото: ${state.gold}`;
+        goldVal.textContent = state.gold;
+    }
+    function canSpin() {
+        return !state.spinning && !state.battle && state.attemptsLeft > 0 && nextEmptyTeamSlot() !== -1;
+    }
+
+    function spin() {
+        if (!canSpin()) return;
+        ensureAudio();
+        clearWinMarks();
+
+        state.spinning = true;
+        state.attemptsLeft -= 1;
+        updateHud();
+        renderTeam();
+        spinBtn.disabled = true;
+        setSlotMessage('Барабан крутится...');
+
+        const intervals = [];
+        for (let c = 0; c < 3; c++) {
+            reelCols[c].root.classList.add('spinning');
+            intervals[c] = setInterval(() => { renderColumn(c, randomColumn()); sfxSpin(); }, 90);
+        }
+
+        // Build final 3x3 grid (columns). Guarantee ~35% chance of at least one winning row.
+        const final = [randomColumn(), randomColumn(), randomColumn()];
+        if (Math.random() < 0.35) {
+            const winRow = Math.floor(Math.random() * 3);
+            const h = randomHero();
+            final[0][winRow] = h; final[1][winRow] = h; final[2][winRow] = h;
+        }
+
+        const stopTimes = [900, 1500, 2100];
+        stopTimes.forEach((ms, c) => {
+            setTimeout(() => {
+                clearInterval(intervals[c]);
+                reelCols[c].root.classList.remove('spinning');
+                renderColumn(c, final[c]);
+                sfxStop();
+                if (c === 2) finishSpin(final);
+            }, ms);
+        });
+    }
+
+    function applyBuffsToHero(hero) {
+        hero.hp += state.nextBuffs.hp;
+        hero.dmg += state.nextBuffs.dmg;
+        return hero;
+    }
+
+    function finishSpin(finalCols) {
+        state.spinning = false;
+        // finalCols[col][row]
+        const winningRows = [];
+        for (let r = 0; r < 3; r++) {
+            const a = finalCols[0][r], b = finalCols[1][r], c = finalCols[2][r];
+            if (a.id === b.id && b.id === c.id) winningRows.push({ row: r, hero: a });
+        }
+
+        if (winningRows.length > 0) {
+            const names = [];
+            for (const win of winningRows) {
+                markWinRow(win.row);
+                const slot = nextEmptyTeamSlot();
+                if (slot === -1) break;
+                const hero = applyBuffsToHero({ ...win.hero });
+                state.team[slot] = hero;
+                names.push(hero.name);
+                logBattle(`В отряд добавлен: ${hero.name} (HP ${hero.hp}, урон ${hero.dmg}).`);
+            }
+            if (names.length > 0) {
+                sfxWin();
+                const rowNames = winningRows.map(w => ['верхний','средний','нижний'][w.row]).join(', ');
+                setSlotMessage(`Совпадение в ряду: ${rowNames}! В отряд: ${names.join(', ')} (${teamSize()}/3).`, '#8ff0a0');
+            }
+        } else {
+            if (state.attemptsLeft > 0) {
+                setSlotMessage(`Не совпало ни в одном ряду. Осталось попыток: ${state.attemptsLeft}.`, '#ffd97a');
+            } else {
+                setSlotMessage('Попытки закончились. Пустые слоты займут крестьяне.', '#ffb07a');
+                sfxLose();
+            }
+        }
+
+        // If attempts are over, fill remaining with peasants
+        if (state.attemptsLeft <= 0) {
+            fillRemainingWithPeasants();
+        }
+
+        // If team is full, start battle
+        if (nextEmptyTeamSlot() === -1) {
+            renderTeam();
+            updateHud();
+            spinBtn.disabled = true;
+            if (winningRows.length === 0) {
+                setSlotMessage('Отряд готов (крестьяне). Бой начинается...', '#ffb07a');
+            } else {
+                setSlotMessage('Отряд готов! Бой начинается...', '#8ff0a0');
+            }
+            setTimeout(() => startBattle(), 900);
+            return;
+        }
+
+        renderTeam();
+        updateHud();
+        spinBtn.disabled = !canSpin();
+    }
+
+    function fillRemainingWithPeasants() {
+        let added = 0;
+        for (let i = 0; i < 3; i++) {
+            if (!state.team[i]) {
+                state.team[i] = applyBuffsToHero({ ...PEASANT });
+                added++;
+            }
+        }
+        if (added > 0) logBattle(`Пустые слоты заняли крестьяне (${added}).`);
+    }
+
+    // -------------------------------------------------------------
+    // BATTLE (3v3)
+    // -------------------------------------------------------------
+    function logBattle(msg) { battleLogEl.textContent = msg; }
+
+    function makeUnit(base, side, index, total) {
+        const isHero = side === 'hero';
+        const xBase = isHero ? 210 : 750;
+        const xStep = isHero ? -70 : 70;
+        const yBase = 290;
+        const yStep = 34;
+        // spread 3 units in a small formation
+        const offset = index - (total - 1) / 2;
+        return {
+            ...base,
+            maxHp: base.hp,
+            side,
+            index,
+            x: xBase + xStep * Math.abs(offset) * 0.6 + (isHero ? -index * 18 : index * 18),
+            y: yBase + offset * yStep,
+            flash: 0,
+            hitOffset: 0,
+            alive: true,
+        };
+    }
+
+    function startBattle() {
+        if (state.battle) return;
+        // consume one-time buffs
+        state.nextBuffs.hp = 0;
+        state.nextBuffs.dmg = 0;
+
+        const heroes = state.team.map((h, i) => makeUnit({ ...h }, 'hero', i, 3));
+        const zombies = [0,1,2].map((i) => makeUnit({ ...ZOMBIE, name: `Зомби ${i + 1}` }, 'zombie', i, 3));
+
+        state.battle = {
+            heroes,
+            zombies,
+            turnSide: 'hero', // whose side acts now
+            over: false,
+            winner: null,
+            timer: 0.8 / state.settings.speed,
+            effects: [],
+            shake: 0,
+        };
+        logBattle(`Бой начался! ${heroes.map(h=>h.name).join(', ')} против 3 зомби (по 100 HP каждый).`);
+    }
+
+    function living(units) { return units.filter(u => u.alive && u.hp > 0); }
+    function pickRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+    function updateBattle(dt) {
+        const b = state.battle;
+        if (!b || b.over) return;
+
+        for (let i = b.effects.length - 1; i >= 0; i--) {
+            const e = b.effects[i];
+            e.life -= dt;
+            e.y -= 22 * dt;
+            if (e.life <= 0) b.effects.splice(i, 1);
+        }
+        for (const u of [...b.heroes, ...b.zombies]) {
+            u.flash = Math.max(0, u.flash - dt);
+            u.hitOffset = Math.max(0, u.hitOffset - dt * 60);
+        }
+        b.shake = Math.max(0, b.shake - dt * 8);
+
+        b.timer -= dt;
+        if (b.timer > 0) return;
+
+        const heroesAlive = living(b.heroes);
+        const zombiesAlive = living(b.zombies);
+        if (heroesAlive.length === 0) { endBattle('zombie'); return; }
+        if (zombiesAlive.length === 0) { endBattle('hero'); return; }
+
+        // Each turn: random character from the acting group attacks a random opponent.
+        const attackers = b.turnSide === 'hero' ? heroesAlive : zombiesAlive;
+        const defenders = b.turnSide === 'hero' ? zombiesAlive : heroesAlive;
+        const attacker = pickRandom(attackers);
+        const target = pickRandom(defenders);
+
+        doAttack(attacker, target, b);
+
+        if (target.hp <= 0) {
+            target.hp = 0;
+            target.alive = false;
+        }
+
+        const heroesAlive2 = living(b.heroes).length > 0;
+        const zombiesAlive2 = living(b.zombies).length > 0;
+        if (!zombiesAlive2) { endBattle('hero'); return; }
+        if (!heroesAlive2) { endBattle('zombie'); return; }
+
+        b.turnSide = b.turnSide === 'hero' ? 'zombie' : 'hero';
+        b.timer = 0.65 / state.settings.speed;
+    }
+
+    function doAttack(attacker, defender, b) {
+        const damage = attacker.dmg;
+        defender.hp = Math.max(0, defender.hp - damage);
+        defender.flash = 0.18;
+        defender.hitOffset = 10;
+        b.shake = 3;
+        sfxHit();
+
+        if (state.settings.showDamage) {
+            b.effects.push({
+                x: defender.x + (defender.side === 'zombie' ? -10 : 10),
+                y: defender.y - 72,
+                text: `-${damage}`,
+                life: 0.9,
+                color: '#ffb0a0'
+            });
+        }
+        const who = attacker.name;
+        const whom = defender.name;
+        logBattle(`${who} бьёт ${whom} на ${damage} урона. У ${whom} осталось ${defender.hp} HP.`);
+    }
+
+    function endBattle(winner) {
+        const b = state.battle;
+        if (!b || b.over) return;
+        b.over = true;
+        b.winner = winner;
+
+        if (winner === 'hero') {
+            state.wins += 1;
+            const reward = 15 + Math.floor(Math.random() * 10);
+            state.gold += reward;
+            logBattle(`Победа! Отряд уничтожил всех зомби. Награда: +${reward} золота.`);
+            setSlotMessage('Победа! Нажми «Новый раунд», чтобы сыграть снова.', '#8ff0a0');
+            sfxWin();
+        } else {
+            logBattle('Поражение... Зомби одолели ваш отряд. Попробуйте снова!');
+            setSlotMessage('Поражение. Нажми «Новый раунд» или «Сбросить игру».', '#ff9a9a');
+            sfxLose();
+        }
+        updateHud();
+        spinBtn.disabled = true;
+    }
+
+    // -------------------------------------------------------------
+    // ROUND / GAME CONTROL
+    // -------------------------------------------------------------
+    function prepareRound(keepProgress) {
+        if (state.spinning) return;
+        if (state.battle && !state.battle.over) { setSlotMessage('Дождись окончания боя.', '#ffcc88'); return; }
+        if (!keepProgress) {
+            state.round = 1; state.wins = 0; state.gold = 0;
+            state.nextBuffs = { hp: 0, dmg: 0, extraAttempt: 0 };
+        } else {
+            state.round += 1;
+        }
+        state.battle = null;
+        state.team = [null, null, null];
+        state.attemptsMax = 5 + state.nextBuffs.extraAttempt;
+        state.attemptsLeft = state.attemptsMax;
+        state.nextBuffs.extraAttempt = 0;
+        initReels();
+        renderTeam();
+        updateHud();
+        spinBtn.disabled = false;
+        setSlotMessage(`Раунд ${state.round}. Нажми «Крутить!», чтобы набрать отряд.`, '#ffd97a');
+        logBattle(`Раунд ${state.round}. Собери отряд из 3 героев.`);
+    }
+    function resetGame() { state.round = 0; prepareRound(false); setSlotMessage('Игра сброшена. Нажми «Крутить!».', '#ffd97a'); logBattle('Игра сброшена. Собери отряд и сразись с зомби.'); }
+    function newRound() {
+        if (state.round === 1 && !state.battle && teamSize() === 0 && state.attemptsLeft === state.attemptsMax) {
+            setSlotMessage('Сначала сыграй текущий раунд.', '#ffd97a'); return;
+        }
+        prepareRound(true);
+    }
+
+    // -------------------------------------------------------------
+    // SHOP
+    // -------------------------------------------------------------
+    function buy(item) {
+        if (state.battle && !state.battle.over) { setSlotMessage('Магазин закрыт во время боя.', '#ffcc88'); return; }
+        const prices = { potion: 10, whetstone: 12, charm: 15 };
+        const price = prices[item];
+        if (state.gold < price) { setSlotMessage('Не хватает золота.', '#ff9a9a'); sfxLose(); return; }
+        state.gold -= price;
+        if (item === 'potion') { state.nextBuffs.hp += 15; setSlotMessage('Куплено зелье: +15 HP каждому герою в след. бою.', '#8ff0a0'); }
+        else if (item === 'whetstone') { state.nextBuffs.dmg += 3; setSlotMessage('Куплен точильный камень: +3 урона каждому в след. бою.', '#8ff0a0'); }
+        else if (item === 'charm') { state.nextBuffs.extraAttempt += 1; setSlotMessage('Куплен амулет: +1 попытка в следующем раунде.', '#8ff0a0'); }
+        sfxBuy(); updateHud();
+    }
+
+    // -------------------------------------------------------------
+    // RENDER BATTLE
+    // -------------------------------------------------------------
+    function drawBattle() {
+        const w = battleCanvas.width, h = battleCanvas.height;
+        bctx.imageSmoothingEnabled = false;
+        bctx.clearRect(0, 0, w, h);
+
+        const sky = bctx.createLinearGradient(0, 0, 0, h);
+        sky.addColorStop(0, '#5a7390');
+        sky.addColorStop(0.55, '#8a765f');
+        sky.addColorStop(1, '#4a3a2a');
+        bctx.fillStyle = sky; bctx.fillRect(0, 0, w, h);
+
+        bctx.fillStyle = '#5e5a4e';
+        drawHill(0, 210, 180, 70); drawHill(140, 205, 220, 90); drawHill(320, 215, 180, 70);
+        drawHill(470, 200, 240, 100); drawHill(680, 215, 200, 80); drawHill(820, 208, 180, 85);
+
+        bctx.fillStyle = '#3f3a36';
+        bctx.fillRect(40, 150, 36, 90); bctx.fillRect(78, 165, 30, 75); bctx.fillRect(110, 155, 26, 85);
+        bctx.fillRect(36, 140, 12, 14); bctx.fillRect(60, 140, 12, 14); bctx.fillRect(110, 145, 10, 12); bctx.fillRect(126, 145, 10, 12);
+
+        bctx.fillStyle = '#3a2a1f';
+        bctx.fillRect(850, 160, 12, 85); bctx.fillRect(830, 170, 20, 5); bctx.fillRect(862, 165, 24, 5);
+        bctx.fillRect(820, 158, 12, 4); bctx.fillRect(882, 152, 14, 4);
+
+        bctx.fillStyle = '#5a4a32'; bctx.fillRect(0, 290, w, 130);
+        bctx.fillStyle = '#6a5a3a'; bctx.fillRect(0, 290, w, 8);
+        bctx.fillStyle = '#4a3d28';
+        for (let x = 0; x < w; x += 16) {
+            bctx.fillRect(x + (Math.floor(x/16)%2)*4, 306, 8, 2);
+            bctx.fillRect(x + 6, 330, 6, 2);
+            bctx.fillRect(x + 2, 362, 10, 2);
+        }
+        bctx.fillStyle = '#6a7a45';
+        for (let x = 10; x < w; x += 22) { bctx.fillRect(x, 286, 2, 4); bctx.fillRect(x+2, 284, 2, 6); bctx.fillRect(x+8, 287, 2, 3); }
+
+        const b = state.battle;
+        const heroes = b ? b.heroes : defaultDisplayHeroes();
+        const zombies = b ? b.zombies : defaultDisplayZombies();
+
+        bctx.save();
+        if (b && b.shake > 0) {
+            const sh = b.shake * 1.5;
+            bctx.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
+        }
+
+        // draw shadows and units (back to front by y)
+        const all = [...heroes.map(u => ({...u, kind:'hero'})), ...zombies.map(u => ({...u, kind:'zombie'}))].sort((a,b)=>a.y-b.y);
+        for (const u of all) drawShadow(u.x, u.y + 28, 34, 8);
+        for (const u of all) drawBattleCharacter(u.x, u.y, u.id, u.side === 'zombie', u);
+
+        if (b) {
+            for (const e of b.effects) {
+                bctx.globalAlpha = Math.max(0, Math.min(1, e.life / 0.9));
+                bctx.fillStyle = e.color;
+                bctx.font = 'bold 20px "Courier New", monospace';
+                bctx.textAlign = 'center';
+                bctx.fillText(e.text, e.x, e.y);
+                bctx.globalAlpha = 1;
+            }
+        }
+        bctx.restore();
+
+        drawTeamHud(30, 16, 'Твой отряд', heroes, '#5fb0ff', true);
+        drawTeamHud(w - 350, 16, 'Зомби', zombies, '#8fd06a', false);
+
+        bctx.textAlign = 'center';
+        bctx.font = 'bold 18px "Courier New", monospace';
+        bctx.fillStyle = '#f6dea0';
+        bctx.fillText('VS', w / 2, 38);
+        bctx.font = '12px "Courier New", monospace';
+        bctx.fillStyle = '#e8d4a0';
+        if (!b) bctx.fillText('Собери отряд из 3 героев...', w / 2, 58);
+        else if (b.over) { bctx.fillStyle = b.winner === 'hero' ? '#8ff0a0' : '#ff9a9a'; bctx.fillText(b.winner === 'hero' ? 'ПОБЕДА!' : 'ПОРАЖЕНИЕ', w / 2, 58); }
+        else bctx.fillText(b.turnSide === 'hero' ? 'Ход: ваш отряд (случайный боец)' : 'Ход: зомби (случайный)', w / 2, 58);
+
+        if (!state.battle && teamSize() === 0) {
+            bctx.fillStyle = 'rgba(0,0,0,0.25)';
+            bctx.fillRect(200, 150, 560, 50);
+            bctx.strokeStyle = '#a88952'; bctx.lineWidth = 2; bctx.strokeRect(200, 150, 560, 50);
+            bctx.fillStyle = '#ffe7a0'; bctx.font = 'bold 20px "Courier New", monospace'; bctx.textAlign = 'center';
+            bctx.fillText('Крути автомат слева, чтобы собрать отряд!', w / 2, 182);
+        }
+    }
+
+    function defaultDisplayHeroes() {
+        return [0,1,2].map(i => makeUnit({ ...PEASANT, name: '???', hp: 0, maxHp: 1 }, 'hero', i, 3)).map(u => ({...u, id: 'peasant', ghost:true}));
+    }
+    function defaultDisplayZombies() {
+        return [0,1,2].map(i => makeUnit({ ...ZOMBIE, name: `Зомби ${i+1}` }, 'zombie', i, 3));
+    }
+
+    function drawHill(x, y, w, h) {
+        bctx.beginPath(); bctx.moveTo(x, y + h); bctx.quadraticCurveTo(x + w / 2, y - h * 0.2, x + w, y + h); bctx.closePath(); bctx.fill();
+    }
+    function drawShadow(cx, cy, rx, ry) {
+        bctx.fillStyle = 'rgba(0,0,0,0.28)';
+        bctx.beginPath(); bctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); bctx.fill();
+    }
+
+    function drawBattleCharacter(x, y, type, faceLeft, fighter) {
+        bctx.save();
+        const bob = Math.sin(performance.now() / 220 + x + y) * 2;
+        const hit = fighter ? (fighter.hitOffset || 0) : 0;
+        const flash = fighter && fighter.flash > 0;
+        const dead = fighter && fighter.hp <= 0 && !fighter.ghost;
+        const dir = faceLeft ? -1 : 1;
+
+        bctx.translate(x + (faceLeft ? hit : -hit), y + bob);
+        bctx.scale(dir * 2.8, 2.8);
+        bctx.translate(-16, -28);
+
+        const off = getSpriteCanvas(type);
+        if (dead) {
+            bctx.globalAlpha = 0.25;
+            bctx.drawImage(off, 0, 0);
+            bctx.globalAlpha = 1;
+            // X mark
+            bctx.strokeStyle = '#d45'; bctx.lineWidth = 2;
+            bctx.beginPath(); bctx.moveTo(10,10); bctx.lineTo(22,22); bctx.moveTo(22,10); bctx.lineTo(10,22); bctx.stroke();
+        } else if (flash) {
+            bctx.globalAlpha = 0.9;
+            bctx.drawImage(off, 0, 0);
+            bctx.globalCompositeOperation = 'source-atop';
+            bctx.fillStyle = '#ffffff';
+            bctx.fillRect(0, 0, 32, 32);
+            bctx.globalCompositeOperation = 'source-over';
+            bctx.globalAlpha = 1;
+        } else {
+            bctx.drawImage(off, 0, 0);
+        }
+        bctx.restore();
+
+        // small HP bar above each unit
+        if (fighter && !fighter.ghost) {
+            const bw = 54, bh = 6;
+            const bx = x - bw/2, by = y - 70;
+            bctx.fillStyle = 'rgba(0,0,0,0.6)'; bctx.fillRect(bx-1, by-1, bw+2, bh+2);
+            bctx.fillStyle = '#3a1a1a'; bctx.fillRect(bx, by, bw, bh);
+            const ratio = Math.max(0, fighter.hp / fighter.maxHp);
+            bctx.fillStyle = fighter.side === 'hero' ? '#5fc0ff' : '#86d06a';
+            bctx.fillRect(bx, by, bw * ratio, bh);
+            bctx.fillStyle = '#f3e6c0'; bctx.font = '9px "Courier New", monospace'; bctx.textAlign = 'center';
+            bctx.fillText(`${Math.max(0,fighter.hp)}`, x, by - 2);
+        }
+    }
+
+    const spriteCache = {};
+    function getSpriteCanvas(type) {
+        if (spriteCache[type]) return spriteCache[type];
+        const c = document.createElement('canvas');
+        c.width = 32; c.height = 32;
+        const cx = c.getContext('2d');
+        cx.imageSmoothingEnabled = false;
+        drawCharacter(c, cx, type);
+        spriteCache[type] = c;
+        return c;
+    }
+
+    function drawTeamHud(x, y, label, units, color, alignLeft) {
+        bctx.textAlign = alignLeft ? 'left' : 'right';
+        bctx.fillStyle = '#ffe6a3';
+        bctx.font = 'bold 14px "Courier New", monospace';
+        bctx.fillText(label, alignLeft ? x : x + 320, y);
+
+        const totalHp = units.reduce((s,u) => s + Math.max(0, u.hp), 0);
+        const totalMax = units.reduce((s,u) => s + (u.maxHp || 0), 0);
+        const w = 320, h = 16;
+        const by = y + 8;
+        bctx.fillStyle = 'rgba(20,14,9,0.7)'; bctx.fillRect(x, by, w, h);
+        bctx.strokeStyle = '#8a6a42'; bctx.lineWidth = 2; bctx.strokeRect(x, by, w, h);
+        bctx.fillStyle = '#3a1a1a'; bctx.fillRect(x+2, by+2, w-4, h-4);
+        const ratio = totalMax > 0 ? Math.max(0, totalHp / totalMax) : 0;
+        bctx.fillStyle = color; bctx.fillRect(x+2, by+2, (w-4)*ratio, h-4);
+        bctx.fillStyle = '#f6e7c0'; bctx.font = 'bold 11px "Courier New", monospace'; bctx.textAlign = 'center';
+        bctx.fillText(`${totalHp} / ${totalMax}`, x + w/2, by + 13);
+
+        // unit pips
+        const alive = units.filter(u => u.hp > 0 && !u.ghost).length;
+        bctx.textAlign = alignLeft ? 'left' : 'right';
+        bctx.fillStyle = '#d7c08a'; bctx.font = '11px "Courier New", monospace';
+        bctx.fillText(`В строю: ${alive} / ${units.length}`, alignLeft ? x : x + w, by + 30);
+    }
+
+    // -------------------------------------------------------------
+    // MAIN LOOP
+    // -------------------------------------------------------------
+    let lastTime = performance.now();
+    function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        updateBattle(dt);
+        drawBattle();
+        requestAnimationFrame(loop);
+    }
+
+    // -------------------------------------------------------------
+    // EVENTS
+    // -------------------------------------------------------------
+    spinBtn.addEventListener('click', spin);
+    document.getElementById('newRoundBtn').addEventListener('click', () => { ensureAudio(); newRound(); });
+    document.getElementById('resetBtn').addEventListener('click', () => { ensureAudio(); resetGame(); });
+    document.getElementById('helpBtn').addEventListener('click', () => {
+        ensureAudio();
+        logBattle('Как играть: крути автомат (5 попыток) и собери отряд из 3 героев. 3 одинаковых = герой в отряд. Не успел — крестьянин. Бой 3 на 3 автоматический, пошаговый.');
+        setSlotMessage('Победи 3 зомби. Покупай усиления в магазине за золото.', '#ffd97a');
+    });
+    document.getElementById('buyPotion').addEventListener('click', () => buy('potion'));
+    document.getElementById('buyWhetstone').addEventListener('click', () => buy('whetstone'));
+    document.getElementById('buyCharm').addEventListener('click', () => buy('charm'));
+    document.getElementById('soundToggle').addEventListener('click', (e) => {
+        state.settings.sound = !state.settings.sound;
+        e.target.textContent = state.settings.sound ? 'Вкл' : 'Выкл';
+        if (state.settings.sound) { ensureAudio(); sfxBuy(); }
+    });
+    document.getElementById('dmgToggle').addEventListener('click', (e) => {
+        state.settings.showDamage = !state.settings.showDamage;
+        e.target.textContent = state.settings.showDamage ? 'Вкл' : 'Выкл';
+    });
+    document.getElementById('speedRange').addEventListener('input', (e) => {
+        state.settings.speed = Number(e.target.value);
+        document.getElementById('speedLabel').textContent = state.settings.speed + 'x';
+        if (state.battle && !state.battle.over) state.battle.timer = Math.min(state.battle.timer, 0.5 / state.settings.speed);
+    });
+    window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+            const tag = (document.activeElement && document.activeElement.tagName) || '';
+            if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'RANGE') return;
+            e.preventDefault(); spin();
+        }
+    });
+
+    // -------------------------------------------------------------
+    // INIT
+    // -------------------------------------------------------------
+    function init() {
+        initReels();
+        renderTeam();
+        updateHud();
+        setSlotMessage('Нажми «Крутить!», чтобы набрать отряд.');
+        logBattle('Добро пожаловать! Собери отряд из 3 героев слева.');
+        requestAnimationFrame(loop);
+    }
+    init();
+})();
+</script>
+</body>
+</html>
